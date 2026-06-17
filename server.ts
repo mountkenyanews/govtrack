@@ -1377,11 +1377,16 @@ async function ensureTableInitialized() {
         payload JSONB,
         saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
+      CREATE TABLE IF NOT EXISTS poll_images (
+        poll_id INT PRIMARY KEY,
+        featured_image TEXT,
+        saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
     `);
     isTableInitialized = true;
-    console.log("[DB] Database platform_state table initialized.");
+    console.log("[DB] Database platform_state and poll_images tables initialized.");
   } catch (err) {
-    console.error("[DB] Failed to initialize table, will retry on next request:", err);
+    console.error("[DB] Failed to initialize tables, will retry on next request:", err);
   }
 }
 
@@ -1399,6 +1404,34 @@ async function loadDatabase() {
     const res = await pgPool.query('SELECT payload FROM platform_state WHERE id = 1');
     if (res.rows.length > 0 && res.rows[0].payload) {
       DB = res.rows[0].payload;
+
+      // --- FEATURED IMAGE MIGRATION: Move large base64 images to poll_images table ---
+      let dbNeedsSaveAfterMigration = false;
+      if (DB.polls && Array.isArray(DB.polls)) {
+        for (const poll of DB.polls) {
+          if (poll.featured_image && poll.featured_image.startsWith("data:image/") && !poll.featured_image.includes("placeholder")) {
+            console.log(`[DB Migration] Migrating featured image for poll ID ${poll.id} (size: ${(Buffer.byteLength(poll.featured_image) / 1024).toFixed(1)} KB)...`);
+            try {
+              await pgPool.query(`
+                INSERT INTO poll_images (poll_id, featured_image, saved_at)
+                VALUES ($1, $2, NOW())
+                ON CONFLICT (poll_id) DO UPDATE SET featured_image = EXCLUDED.featured_image, saved_at = EXCLUDED.saved_at;
+              `, [poll.id, poll.featured_image]);
+              
+              // Replace with placeholder in main payload
+              poll.featured_image = "data:image/png;base64,placeholder";
+              dbNeedsSaveAfterMigration = true;
+            } catch (migrationErr: any) {
+              console.error(`[DB Migration] Failed to migrate image for poll ID ${poll.id}:`, migrationErr?.message || migrationErr);
+            }
+          }
+        }
+      }
+      if (dbNeedsSaveAfterMigration) {
+        console.log("[DB Migration] Saving database after featured image migration...");
+        await saveDatabase();
+      }
+      // --- END FEATURED IMAGE MIGRATION ---
       
       // Ensure required properties exist in loaded DB state
       if (!DB.notifications) {
@@ -3529,9 +3562,24 @@ app.post("/api/polls/:id/featured-image", async (req, res) => {
 
   const poll = DB.polls.find(p => p.id === id);
   if (poll) {
-    poll.featured_image = featured_image;
+    if (pgPool) {
+      try {
+        await pgPool.query(`
+          INSERT INTO poll_images (poll_id, featured_image, saved_at)
+          VALUES ($1, $2, NOW())
+          ON CONFLICT (poll_id) DO UPDATE SET featured_image = EXCLUDED.featured_image, saved_at = EXCLUDED.saved_at;
+        `, [id, featured_image]);
+        console.log(`[Poll Share] Saved large featured image for poll ID ${id} to poll_images table.`);
+        poll.featured_image = "data:image/png;base64,placeholder";
+      } catch (dbErr: any) {
+        console.error(`[Poll Share] Failed to save image to poll_images:`, dbErr?.message || dbErr);
+        return res.status(500).json({ error: "Failed to persist featured image." });
+      }
+    } else {
+      poll.featured_image = featured_image;
+    }
     await saveDatabase();
-    console.log(`[Poll Share] Saved pre-rendered sharing banner for poll ID ${id}`);
+    console.log(`[Poll Share] Saved pre-rendered sharing banner metadata for poll ID ${id}`);
     return res.json({ success: true, poll });
   }
   res.status(404).json({ error: "Poll not found" });
@@ -3612,19 +3660,35 @@ app.get("/api/share/image/poll/:id", async (req, res) => {
   const poll = DB.polls.find(p => p.id === id);
 
   if (poll && poll.featured_image && poll.featured_image.startsWith("data:image/")) {
-    try {
-      const matches = poll.featured_image.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
-      if (matches && matches.length === 3) {
-        const contentType = matches[1];
-        const base64Data = matches[2];
-        const imgBuffer = Buffer.from(base64Data, "base64");
-        
-        res.setHeader("Content-Type", contentType);
-        res.setHeader("Cache-Control", "public, max-age=86400"); // 1 day cache
-        return res.send(imgBuffer);
+    let imgBase64 = poll.featured_image;
+
+    // If it's a placeholder, fetch the real image from poll_images table
+    if (poll.featured_image.includes("placeholder") && pgPool) {
+      try {
+        const imgRes = await pgPool.query("SELECT featured_image FROM poll_images WHERE poll_id = $1", [id]);
+        if (imgRes.rows.length > 0 && imgRes.rows[0].featured_image) {
+          imgBase64 = imgRes.rows[0].featured_image;
+        }
+      } catch (dbErr: any) {
+        console.error(`[Poll Share Image] Failed to fetch image from poll_images table for poll ID ${id}:`, dbErr?.message || dbErr);
       }
-    } catch (err) {
-      console.error("Failed to parse poll share image base64:", err);
+    }
+
+    if (imgBase64.startsWith("data:image/")) {
+      try {
+        const matches = imgBase64.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
+        if (matches && matches.length === 3) {
+          const contentType = matches[1];
+          const base64Data = matches[2];
+          const imgBuffer = Buffer.from(base64Data, "base64");
+          
+          res.setHeader("Content-Type", contentType);
+          res.setHeader("Cache-Control", "public, max-age=86400"); // 1 day cache
+          return res.send(imgBuffer);
+        }
+      } catch (err) {
+        console.error("Failed to parse poll share image base64:", err);
+      }
     }
   }
 
