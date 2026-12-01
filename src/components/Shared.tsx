@@ -30,6 +30,16 @@ interface PoliticianAvatarProps {
   showTooltip?: boolean;
 }
 
+export function getCountryFlag(country?: string): string {
+  const normalized = (country || "").trim().toLowerCase();
+  const flags: Record<string, string> = {
+    kenya: "🇰🇪", usa: "🇺🇸", "united states": "🇺🇸", uk: "🇬🇧",
+    "united kingdom": "🇬🇧", "south africa": "🇿🇦", nigeria: "🇳🇬",
+    france: "🇫🇷", germany: "🇩🇪", nepal: "🇳🇵"
+  };
+  return flags[normalized] || (normalized === "global" ? "🌐" : "🌍");
+}
+
 export function getProxiedImageUrl(url: string): string {
   if (!url) return "";
   const trimmed = url.trim();
@@ -474,7 +484,7 @@ export const PollCard: React.FC<PollCardProps> = ({
         <div className="flex items-center gap-2">
           {poll.country && (
             <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-              🇳🇵 {poll.country}
+              {getCountryFlag(poll.country)} {poll.country}
             </span>
           )}
           <CountdownTimer closes_at={poll.closes_at} status={isClosed ? "closed" : poll.status} />
