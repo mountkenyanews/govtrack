@@ -15,23 +15,28 @@ const { Pool } = pg;
 import { GoogleGenAI, Type } from "@google/genai";
 import { User, Poll, PollOption, Vote, Politician, Comment, NewsItem, PlatformStats, AppNotification, DevelopmentProgress } from "./src/types";
 
-// Initialize Aiven PostgreSQL Connection Pool
+// Initialize the PostgreSQL connection pool (Neon-compatible).
 const databaseUrl = process.env.DATABASE_URL;
 let pgPool: pg.Pool | null = null;
 
 if (databaseUrl) {
   try {
-    const cleanUrl = databaseUrl.replace(/[?&]sslmode=require/i, "");
+    // node-postgres accepts TLS settings through the Pool options. Remove sslmode
+    // from the URI so it cannot override the explicit SSL configuration below.
+    const parsedDatabaseUrl = new URL(databaseUrl);
+    parsedDatabaseUrl.searchParams.delete("sslmode");
+    const cleanUrl = parsedDatabaseUrl.toString();
+
     pgPool = new Pool({
       connectionString: cleanUrl,
       ssl: {
-        rejectUnauthorized: false // Required for Aiven SSL connections
+        rejectUnauthorized: false
       },
-      // Serverless connection optimizations to prevent "remaining connection slots" exhaustion errors on Aiven
-      max: process.env.VERCEL ? 1 : 2,     // Limit per container: 1 on Vercel, 2 on local dev
-      idleTimeoutMillis: 10000,             // Close idle connections after 10 seconds
-      connectionTimeoutMillis: 15000,       // Wait up to 15s for a connection before failing
-      keepAlive: true                       // Send TCP keepalive packets to prevent proxy/firewall drops
+      // Keep the pool small for Vercel serverless instances and Neon pooled endpoints.
+      max: process.env.VERCEL ? 1 : 2,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 15000,
+      keepAlive: true
     });
     // CRITICAL: Without this handler, idle client errors crash the Vercel function process
     pgPool.on("error", (err) => {
@@ -1386,7 +1391,8 @@ async function ensureTableInitialized() {
     isTableInitialized = true;
     console.log("[DB] Database platform_state and poll_images tables initialized.");
   } catch (err) {
-    console.error("[DB] Failed to initialize tables, will retry on next request:", err);
+    console.error("[DB] Failed to initialize PostgreSQL tables:", err);
+    throw err;
   }
 }
 
@@ -1511,7 +1517,7 @@ async function loadDatabase() {
       syncPollOptionsPhotos();
       syncPollViewsWithVotes();
       sanitizeLoadedDatabase();
-      console.log(`[DB] Loaded from Aiven PostgreSQL: ${DB.polls.length} polls, ${DB.politicians.length} politicians, ${DB.newsItems.length} news items.`);
+      console.log(`[DB] Loaded from PostgreSQL: ${DB.polls.length} polls, ${DB.politicians.length} politicians, ${DB.newsItems.length} news items.`);
       return;
     }
     
@@ -1537,7 +1543,7 @@ async function saveDatabase() {
       const payload = JSON.stringify(DB);
       
       const payloadBytes = Buffer.byteLength(payload, 'utf8');
-      console.log(`[DB] Saving state to Aiven PostgreSQL... (${(payloadBytes / 1024).toFixed(1)}KB)`);
+      console.log(`[DB] Saving state to PostgreSQL... (${(payloadBytes / 1024).toFixed(1)}KB)`);
       
       // Upsert the state into the platform_state table
       await pgPool!.query(`
@@ -1546,7 +1552,7 @@ async function saveDatabase() {
         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, saved_at = EXCLUDED.saved_at;
       `, [payload]);
       
-      console.log("[DB] Successfully saved state to Aiven PostgreSQL.");
+      console.log("[DB] Successfully saved state to PostgreSQL.");
     } catch (err: any) {
       console.error("[DB] Failed to persist database changes to PostgreSQL:", err?.message || err);
       throw err;
@@ -1614,6 +1620,21 @@ app.use(async (req, res, next) => {
 });
 
 // loadDatabase() is now awaited in startServer() and in the middleware above
+
+// Lightweight endpoint for verifying the live PostgreSQL connection from Vercel.
+app.get("/api/health/db", async (_req, res) => {
+  if (!pgPool) {
+    return res.status(503).json({ ok: false, database: "postgresql", error: "DATABASE_URL is not configured." });
+  }
+
+  try {
+    await pgPool.query("SELECT 1");
+    return res.status(200).json({ ok: true, database: "postgresql", provider: "Neon-compatible PostgreSQL" });
+  } catch (err: any) {
+    console.error("[DB Health] PostgreSQL connectivity check failed:", err?.message || err);
+    return res.status(503).json({ ok: false, database: "postgresql", error: err?.message || "Connection failed." });
+  }
+});
 
 // ---------------------- API ROUTES ----------------------
 
