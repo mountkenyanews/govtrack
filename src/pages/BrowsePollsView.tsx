@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from "react";
 import { Poll } from "../types";
 import { api } from "../utils/api";
-import { PollCard, CategoryBadge, CountdownTimer } from "../components/Shared";
+import { PollCard, CategoryBadge, CountdownTimer, getCountryFlag } from "../components/Shared";
 import { Search, Grid, List, Sliders, X, CheckSquare, Square, Globe } from "lucide-react";
 
 interface BrowsePollsViewProps {
@@ -235,7 +235,7 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
               className="w-full bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded p-2 focus:outline-none"
             >
               {countriesList.map((cnt) => (
-                <option key={cnt} value={cnt}>{cnt === "All" ? "🌐 All Countries" : `🇳🇵 ${cnt}`}</option>
+                <option key={cnt} value={cnt}>{cnt === "All" ? "🌐 All Countries" : `${getCountryFlag(cnt)} ${cnt}`}</option>
               ))}
             </select>
           </div>
@@ -326,7 +326,7 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
                             {p.total_votes.toLocaleString()}
                           </td>
                           <td className="p-4">
-                            🇳🇵 {p.country}
+                            {getCountryFlag(p.country)} {p.country}
                           </td>
                           <td className="p-4">
                             <CountdownTimer closes_at={p.closes_at} status={p.status} />
