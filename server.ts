@@ -1848,27 +1848,66 @@ app.put("/api/auth/profile", async (req, res) => {
 });
 
 app.get("/api/proxy-image", async (req, res) => {
-  const url = req.query.url as string;
-  if (!url) return res.status(400).send("No url provided");
+  const rawUrl = typeof req.query.url === "string" ? req.query.url : "";
+  if (!rawUrl) return res.status(400).send("No image URL provided");
+
+  let imageUrl: URL;
   try {
-    const response = await fetch(url, {
+    imageUrl = new URL(rawUrl);
+  } catch {
+    return res.status(400).send("Invalid image URL");
+  }
+
+  // Only proxy public HTTP(S) image URLs. Reject local/internal destinations.
+  const hostname = imageUrl.hostname.toLowerCase();
+  if (
+    !["http:", "https:"].includes(imageUrl.protocol) ||
+    imageUrl.username || imageUrl.password ||
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname.startsWith("10.") ||
+    hostname.startsWith("192.168.") ||
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)
+  ) {
+    return res.status(400).send("Image host is not allowed");
+  }
+
+  try {
+    const response = await fetch(imageUrl.toString(), {
+      redirect: "follow",
+      signal: AbortSignal.timeout(12000),
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept": "image/*, */*"
+        "User-Agent": "Mozilla/5.0 (compatible; GovTrackImageProxy/1.0)",
+        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+        "Referer": imageUrl.origin + "/"
       }
     });
+
     if (!response.ok) {
-      console.error(`[Proxy Image] Failed to fetch target image. Status: ${response.status} URL: ${url}`);
-      return res.status(response.status).send(`Failed to fetch image: ${response.statusText}`);
+      console.warn(`[Proxy Image] Upstream returned ${response.status} for ${imageUrl.hostname}`);
+      return res.status(502).send("The image host did not provide this image");
     }
-    const buffer = await response.arrayBuffer();
-    res.set("Content-Type", response.headers.get("content-type") || "image/jpeg");
-    res.set("Cache-Control", "public, max-age=31536000");
+
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().startsWith("image/")) {
+      return res.status(502).send("The requested URL did not return an image");
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (!buffer.length || buffer.length > 12 * 1024 * 1024) {
+      return res.status(502).send("Image is empty or exceeds the 12 MB limit");
+    }
+
+    res.set("Content-Type", contentType);
+    res.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
     res.set("Access-Control-Allow-Origin", "*");
-    res.send(Buffer.from(buffer));
+    res.send(buffer);
   } catch (err: any) {
-    console.error(`[Proxy Image] Error fetching URL: ${url}`, err);
-    res.status(500).send("Failed to fetch image");
+    console.error("[Proxy Image] Image fetch failed:", err?.message || err);
+    res.status(502).send("Unable to load image from its host");
   }
 });
 
