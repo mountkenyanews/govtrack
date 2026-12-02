@@ -479,7 +479,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       const pendingNow = await api.getPendingPoliticians();
       setPendingPoliticianCount(Array.isArray(pendingNow) ? pendingNow.length : 0);
       
-      showToastMsg(`Moved ${result.count || readyDrafts.length} profiles to the private review queue. They are not public until approved.`);
+      showToastMsg(`Moved ${result.count ?? readyDrafts.length} profiles to the private review queue. They are not public until approved.`);
       
       // Refresh list of politicians
       const allPoliticians = await api.getPoliticians();
