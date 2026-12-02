@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 
 import { PosterGenerator } from "../components/PosterGenerator";
+import { PendingPoliticiansView } from "./PendingPoliticiansView";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { getProxiedImageUrl, getPerfectPoliticianImage } from "../components/Shared";
 import { stripHtmlTags } from "../utils/richText";
@@ -61,6 +62,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [polls, setPolls] = useState<Poll[]>([]);
   const [politicians, setPoliticians] = useState<Politician[]>([]);
+  const [pendingPoliticianCount, setPendingPoliticianCount] = useState(0);
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [pendingDevelopments, setPendingDevelopments] = useState<any[]>([]);
@@ -75,7 +77,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [polSearchForOption, setPolSearchForOption] = useState("");
 
   // Available tabs: politicians, polls, news, comments, security, developments, parties, settings
-  const [activeTab, setActiveTab] = useState<"leaders" | "polls" | "news" | "comments" | "security" | "developments" | "parties" | "settings">("leaders");
+  const [activeTab, setActiveTab] = useState<"leaders" | "pending-politicians" | "polls" | "news" | "comments" | "security" | "developments" | "parties" | "settings">("leaders");
   
   // Platform Settings State
   const [heroImageUrlInput, setHeroImageUrlInput] = useState("https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/General_Assembly_Hall.jpg/1280px-General_Assembly_Hall.jpg");
@@ -192,6 +194,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       const allPoliticians = await api.getPoliticians();
       setPoliticians(allPoliticians);
+      try {
+        const pending = await api.getPendingPoliticians();
+        setPendingPoliticianCount(Array.isArray(pending) ? pending.length : 0);
+      } catch { setPendingPoliticianCount(0); }
 
       const allNews = await api.getNews();
       setNewsItems(allNews);
@@ -471,7 +477,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       showToastMsg(`Saving ${readyDrafts.length} political profile records...`);
       const result = await api.createPoliticiansBulk(readyDrafts);
       
-      showToastMsg(`Successfully added ${result.count || readyDrafts.length} leaders to the directory!`);
+      showToastMsg(`Moved ${result.count || readyDrafts.length} profiles to the private review queue. They are not public until approved.`);
       
       // Refresh list of politicians
       const allPoliticians = await api.getPoliticians();
@@ -1078,6 +1084,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       <div className="flex border-b border-slate-200 gap-1 overflow-x-auto">
         {[
           { id: "leaders", label: "🇺🇳 Leaders & Portfolios", count: politicians.length },
+          { id: "pending-politicians", label: "🕵️ Recently Added / Review", count: pendingPoliticianCount },
           { id: "parties", label: "🏛️ Party Networks", count: parties.length },
           { id: "polls", label: "🗳️ Survey Polls", count: polls.length },
           { id: "developments", label: "📈 Dev Verifications", count: pendingDevelopments.length },
@@ -1114,6 +1121,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       ) : (
         <div className="space-y-6">
+
+          {/* PRIVATE POLITICIAN INTAKE REVIEW QUEUE */}
+          {activeTab === "pending-politicians" && (
+            <PendingPoliticiansView onApproved={loadAdminMetrics} />
+          )}
 
           {/* TAB 1: LEADERS & PORTFOLIOS */}
           {activeTab === "leaders" && (
@@ -1238,7 +1250,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             disabled={isProcessingMass}
                             className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-5 py-2.5 rounded-lg flex items-center gap-1.5 shadow transition font-mono disabled:opacity-50 border border-emerald-500"
                           >
-                            <CheckCircle className="w-4 h-4" /> Add All Verified ({draftPoliticians.filter(d => d.status === 'ready').length})
+                            <CheckCircle className="w-4 h-4" /> Send to Review Queue ({draftPoliticians.filter(d => d.status === 'ready').length})
                           </button>
                         )}
                       </div>
