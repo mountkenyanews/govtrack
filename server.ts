@@ -209,6 +209,7 @@ let DB = {
   polls: [] as Poll[],
   votes: [] as Vote[],
   politicians: [] as Politician[],
+  pendingPoliticians: [] as any[],
   comments: [] as Comment[],
   newsItems: [] as NewsItem[],
   notifications: [] as AppNotification[],
@@ -1442,6 +1443,9 @@ async function loadDatabase() {
       // Ensure required properties exist in loaded DB state
       if (!DB.notifications) {
         DB.notifications = [];
+      }
+      if (!Array.isArray(DB.pendingPoliticians)) {
+        DB.pendingPoliticians = [];
       }
       if (!DB.developments) {
         DB.developments = [];
@@ -3377,7 +3381,7 @@ app.post("/api/admin/politician/autofill", async (req, res) => {
 app.get("/api/admin/pending-politicians", (req, res) => {
   const user = getAuthUser(req);
   if (!user || user.role !== "admin") return res.status(403).json({ error: "Admins only." });
-  if (!Array.isArray((DB as any).pendingPoliticians)) (DB as any).pendingPoliticians = [];
+  if (!Array.isArray(DB.pendingPoliticians)) (DB as any).pendingPoliticians = [];
   res.json((DB as any).pendingPoliticians);
 });
 
