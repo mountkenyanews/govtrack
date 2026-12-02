@@ -3754,7 +3754,6 @@ app.get("/api/share/poll/:id", async (req, res) => {
       <meta property="og:image" content="${imageUrl}">\n      <meta property="og:image:secure_url" content="${imageUrl}">
       <meta property="og:image:width" content="1200">
       <meta property="og:image:height" content="630">
-      <meta property="og:image:type" content="image/svg+xml">
       
       <!-- Twitter -->
       <meta name="twitter:card" content="summary_large_image">
