@@ -3708,6 +3708,113 @@ app.post("/api/polls/:id/featured-image", async (req, res) => {
   res.status(404).json({ error: "Poll not found" });
 });
 
+// Server-side social share landing for Politician Profiles (Open Graph preview for WhatsApp/Facebook/X)
+app.get("/api/share/politician/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  await getDatabaseLoadedPromise().catch(() => {});
+  const politician = DB.politicians.find(p => p.id === id);
+  const host = req.get("host") || "govtrack.co.ke";
+  const protocol = req.secure || req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+  const baseUrl = `${protocol}://${host}`;
+
+  if (!politician) {
+    return res.status(404).send(`
+      <!doctype html><html><head><title>GovTrack - Profile Not Found</title>
+      <meta http-equiv="refresh" content="0; url=${baseUrl}/#/politicians"></head>
+      <body>Politician profile not found.</body></html>
+    `);
+  }
+
+  const escapeHtml = (value: any) => String(value || "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch] as string));
+  const name = escapeHtml(politician.full_name);
+  const role = escapeHtml([politician.title, politician.office].filter(Boolean).join(" · "));
+  const description = escapeHtml(`${politician.full_name} | ${politician.title || "Public Representative"}${politician.office ? " · " + politician.office : ""} — View profile, public record and tracked polling on GovTrack.`);
+  const imageUrl = `${baseUrl}/api/share/image/politician/${id}`;
+  const shareUrl = `${baseUrl}/api/share/politician/${id}`;
+  const redirectUrl = `${baseUrl}/#/politicians/${id}`;
+
+  res.setHeader("Cache-Control", "public, max-age=300");
+  return res.send(`
+    <!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>${name} | GovTrack</title>
+    <meta name="description" content="${description}">
+    <link rel="canonical" href="${shareUrl}">
+    <meta property="og:type" content="profile">
+    <meta property="og:site_name" content="GovTrack Kenya">
+    <meta property="og:url" content="${shareUrl}">
+    <meta property="og:title" content="${name} | GovTrack Kenya">
+    <meta property="og:description" content="${description}">
+    <meta property="og:image" content="${imageUrl}">
+    <meta property="og:image:secure_url" content="${imageUrl}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="${name} | GovTrack Kenya">
+    <meta name="twitter:description" content="${description}">
+    <meta name="twitter:image" content="${imageUrl}">
+    <meta http-equiv="refresh" content="0;url=${redirectUrl}">
+    <script>window.location.replace(${JSON.stringify(redirectUrl)});</script>
+    </head><body><h1>${name}</h1><p>${role}</p><a href="${redirectUrl}">View profile on GovTrack</a></body></html>
+  `);
+});
+
+// Serves the politician's actual photograph as a crawler-friendly image URL.
+app.get("/api/share/image/politician/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  await getDatabaseLoadedPromise().catch(() => {});
+  const politician = DB.politicians.find(p => p.id === id);
+  const photo = String(politician?.photo_url || "").trim();
+
+  if (photo.startsWith("data:image/")) {
+    const matches = photo.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    if (matches) {
+      try {
+        const buffer = Buffer.from(matches[2], "base64");
+        if (buffer.length > 0 && buffer.length <= 8 * 1024 * 1024) {
+          res.setHeader("Content-Type", matches[1]);
+          res.setHeader("Cache-Control", "public, max-age=3600");
+          return res.send(buffer);
+        }
+      } catch (err) {
+        console.error("Failed to decode politician share photo:", err);
+      }
+    }
+  } else if (/^https?:\/\//i.test(photo)) {
+    try {
+      const imageResponse = await fetch(photo, { signal: AbortSignal.timeout(10000) });
+      const contentType = imageResponse.headers.get("content-type") || "";
+      if (imageResponse.ok && contentType.startsWith("image/")) {
+        const buffer = Buffer.from(await imageResponse.arrayBuffer());
+        if (buffer.length > 0 && buffer.length <= 8 * 1024 * 1024) {
+          res.setHeader("Content-Type", contentType.split(";")[0]);
+          res.setHeader("Cache-Control", "public, max-age=3600");
+          return res.send(buffer);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch politician share photo:", err);
+    }
+  }
+
+  // A valid image fallback keeps social previews from breaking when a profile photo is unavailable.
+  const initials = String(politician?.full_name || "GovTrack").split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "GT";
+  const safeInitials = initials.replace(/[^A-Z0-9]/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#0A1628"/><circle cx="600" cy="235" r="115" fill="#F5A623"/><text x="600" y="270" text-anchor="middle" font-family="Arial,sans-serif" font-size="100" font-weight="700" fill="#0A1628">${safeInitials}</text><text x="600" y="440" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700" fill="#FFFFFF">${escapeSvgText(politician?.full_name || "GovTrack Kenya")}</text><text x="600" y="510" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#F5A623">GOVTRACK KENYA · PUBLIC REPRESENTATIVE PROFILE</text></svg>`;
+  res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  return res.send(svg);
+});
+
+function escapeSvgText(value: any) {
+  return String(value || "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
+  }[ch] as string));
+}
+
 // Server-side social share landing for Polls (serves custom SEO Open Graph meta tags, then redirects to SPA)
 app.get("/api/share/poll/:id", async (req, res) => {
   const id = parseInt(req.params.id);
