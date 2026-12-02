@@ -476,6 +476,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     try {
       showToastMsg(`Saving ${readyDrafts.length} political profile records...`);
       const result = await api.createPoliticiansBulk(readyDrafts);
+      const pendingNow = await api.getPendingPoliticians();
+      setPendingPoliticianCount(Array.isArray(pendingNow) ? pendingNow.length : 0);
       
       showToastMsg(`Moved ${result.count || readyDrafts.length} profiles to the private review queue. They are not public until approved.`);
       
