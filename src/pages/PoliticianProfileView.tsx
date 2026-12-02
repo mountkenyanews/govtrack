@@ -118,34 +118,6 @@ export const PoliticianProfileView: React.FC<PoliticianProfileViewProps> = ({
     }
   };
 
-  const handleShareProfile = async () => {
-    const shareUrl = `${window.location.origin}/api/share/politician/${pol.id}`;
-    const shareData = {
-      title: `${pol.full_name} | GovTrack Kenya`,
-      text: `View ${pol.full_name}'s public profile on GovTrack Kenya.`,
-      url: shareUrl
-    };
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        alert("Profile link copied. You can now share it on WhatsApp or social media.");
-      } else {
-        window.prompt("Copy this profile link:", shareUrl);
-      }
-    } catch (error: any) {
-      if (error?.name !== "AbortError") {
-        try {
-          await navigator.clipboard.writeText(shareUrl);
-          alert("Profile link copied. You can now share it.");
-        } catch {
-          window.prompt("Copy this profile link:", shareUrl);
-        }
-      }
-    }
-  };
-
   const currentUser = getSavedUser();
   const isAdmin = currentUser?.role === "admin";
 
@@ -337,16 +309,7 @@ export const PoliticianProfileView: React.FC<PoliticianProfileViewProps> = ({
               </a>
             )}
           </div>
-          <div className="flex justify-center md:justify-start">
-            <button
-              type="button"
-              onClick={handleShareProfile}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-gold px-4 py-2 text-xs font-bold text-[#0A1628] hover:brightness-105 transition"
-              aria-label={`Share ${pol.full_name}'s profile`}
-            >
-              <Share2 className="w-4 h-4" /> Share Profile
-            </button>
-          </div>
+
         </div>
 
         {/* Highlight Score Ring Badge */}
