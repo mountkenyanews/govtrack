@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { Poll } from "../types";
 import { X, Download, Camera } from "lucide-react";
 import * as htmlToImage from "html-to-image";
+import { getProxiedImageUrl } from "./Shared";
 
 interface PosterGeneratorProps {
   poll: Poll;
@@ -22,11 +23,25 @@ export const PosterGenerator: React.FC<PosterGeneratorProps> = ({ poll, onClose 
     if (!posterRef.current) return;
     try {
       setIsGenerating(true);
-      // Let any images load (sometimes html-to-image struggles if not loaded)
-      // Usually standard usage is fine
+      // Wait for every poster photo to finish loading and decoding before capture.
+      const images = Array.from(posterRef.current.querySelectorAll("img"));
+      await Promise.all(images.map(async (img) => {
+        if (!img.complete) {
+          await new Promise<void>((resolve) => {
+            img.addEventListener("load", () => resolve(), { once: true });
+            img.addEventListener("error", () => resolve(), { once: true });
+          });
+        }
+        if (img.complete && img.naturalWidth > 0 && typeof img.decode === "function") {
+          try { await img.decode(); } catch { /* keep the loaded image if decode is unsupported */ }
+        }
+      }));
+
       const dataUrl = await htmlToImage.toPng(posterRef.current, {
         quality: 1,
-        pixelRatio: 2, // higher resolution
+        pixelRatio: 2,
+        cacheBust: true,
+        imagePlaceholder: "",
       });
       setDownloadUrl(dataUrl);
     } catch (error) {
@@ -147,7 +162,11 @@ export const PosterGenerator: React.FC<PosterGeneratorProps> = ({ poll, onClose 
                             </div>
                             {topVoted.photo_url ? (
                                // eslint-disable-next-line @next/next/no-img-element
-                               <img src={`/api/proxy-image?url=${encodeURIComponent(topVoted.photo_url)}`} alt={topVoted.label} className="w-full h-full object-cover border-b-[8px]" style={{ borderBottomColor: topVoted.party_color || "#10b981" }} crossOrigin="anonymous" />
+                               <img src={getProxiedImageUrl(topVoted.photo_url)} alt={topVoted.label} className="w-full h-full object-cover border-b-[8px]" style={{ borderBottomColor: topVoted.party_color || "#10b981" }} crossOrigin="anonymous"
+                                 onError={(event) => {
+                                   event.currentTarget.onerror = null;
+                                   event.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(topVoted.label)}&background=0a1628&color=ffffff&size=256&bold=true`;
+                                 }} />
                             ) : (
                                <div className="w-full h-full bg-slate-300 flex items-center justify-center text-slate-500 font-black text-4xl uppercase border-b-[8px]" style={{ borderBottomColor: topVoted.party_color || "#10b981" }}>
                                  {topVoted.label.substring(0, 2)}
@@ -190,7 +209,11 @@ export const PosterGenerator: React.FC<PosterGeneratorProps> = ({ poll, onClose 
                               </div>
                               {opt.photo_url ? (
                                  // eslint-disable-next-line @next/next/no-img-element
-                                 <img src={`/api/proxy-image?url=${encodeURIComponent(opt.photo_url)}`} alt={opt.label} className="w-full h-full object-cover border-b-[4px]" style={{ borderBottomColor: opt.party_color || "#059669" }} crossOrigin="anonymous" />
+                                 <img src={getProxiedImageUrl(opt.photo_url)} alt={opt.label} className="w-full h-full object-cover border-b-[4px]" style={{ borderBottomColor: opt.party_color || "#059669" }} crossOrigin="anonymous"
+                                   onError={(event) => {
+                                     event.currentTarget.onerror = null;
+                                     event.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(opt.label)}&background=0a1628&color=ffffff&size=256&bold=true`;
+                                   }} />
                               ) : (
                                  <div className="w-full h-full bg-slate-300 flex items-center justify-center text-slate-500 font-black text-2xl uppercase border-b-[4px]" style={{ borderBottomColor: opt.party_color || "#059669" }}>
                                    {opt.label.substring(0, 2)}
