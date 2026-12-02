@@ -32,7 +32,7 @@ export const PendingPoliticiansView: React.FC<Props> = ({ onApproved }) => {
     setLoading(true);
     try {
       const rows = await api.getPendingPoliticians();
-      setItems(Array.isArray(rows) ? rows : []);
+      setItems(Array.isArray(rows) ? [...rows].sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()) : []);
       setMessage("");
     } catch (error: any) {
       setMessage(error.message || "Could not load the review queue.");
