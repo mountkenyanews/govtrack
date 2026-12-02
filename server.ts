@@ -3754,7 +3754,7 @@ app.get("/api/share/poll/:id", async (req, res) => {
       <meta property="og:image" content="${imageUrl}">
       <meta property="og:image:width" content="1200">
       <meta property="og:image:height" content="630">
-      <meta property="og:image:type" content="image/png">
+      <meta property="og:image:type" content="image/svg+xml">
       
       <!-- Twitter -->
       <meta name="twitter:card" content="summary_large_image">
@@ -3822,25 +3822,69 @@ app.get("/api/share/image/poll/:id", async (req, res) => {
   const svgWidth = 1200;
   const svgHeight = 630;
   
+  const escapePollSvgText = (value: any) => String(value || "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
+  }[ch] as string));
   let optionsSvg = "";
   if (poll && poll.options && Array.isArray(poll.options)) {
     const optionsToShow = poll.options.slice(0, 4);
     const spacing = svgWidth / (optionsToShow.length + 1);
-    optionsToShow.forEach((opt, idx) => {
+
+    // Download candidate photos on the server and embed them directly in the
+    // preview SVG. Social crawlers cannot reliably load browser-only proxy URLs.
+    const optionPhotos = await Promise.all(optionsToShow.map(async (opt: any) => {
+      const photoUrl = String(opt.photo_url || "").trim();
+      if (!photoUrl) return "";
+
+      try {
+        if (photoUrl.startsWith("data:image/")) {
+          const match = photoUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([a-zA-Z0-9+/=]+)$/i);
+          if (match && Buffer.byteLength(match[2], "base64") <= 1200000) {
+            return `data:${match[1].toLowerCase()};base64,${match[2]}`;
+          }
+          return "";
+        }
+
+        const protocol = req.secure || req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+        const photoUrlAbsolute = photoUrl.startsWith("/")
+          ? `${protocol}://${req.get("host") || "govtrack.co.ke"}${photoUrl}`
+          : photoUrl;
+        if (!/^https?:\/\//i.test(photoUrlAbsolute)) return "";
+
+        const photoResponse = await fetch(photoUrlAbsolute, { signal: AbortSignal.timeout(8000) });
+        const contentType = (photoResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
+        if (!photoResponse.ok || !["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"].includes(contentType)) return "";
+
+        const photoBuffer = Buffer.from(await photoResponse.arrayBuffer());
+        if (!photoBuffer.length || photoBuffer.length > 1200000) return "";
+        const mimeType = contentType === "image/jpg" ? "image/jpeg" : contentType;
+        return `data:${mimeType};base64,${photoBuffer.toString("base64")}`;
+      } catch (photoError) {
+        console.warn("[Poll Share Image] Candidate photo could not be embedded:", photoError);
+        return "";
+      }
+    }));
+
+    optionsToShow.forEach((opt: any, idx: number) => {
       const cx = spacing * (idx + 1);
       const cy = 440;
-      const name = opt.label;
-      const initials = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
-      const partyColor = opt.party_color || "#3b82f6";
-      
+      const name = String(opt.label || "Candidate");
+      const initials = name.split(/\s+/).map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
+      const partyColor = /^#[0-9a-fA-F]{6}$/.test(String(opt.party_color || "")) ? opt.party_color : "#3b82f6";
+      const safeName = escapePollSvgText(name.substring(0, 18));
+      const safeParty = escapePollSvgText(opt.party || "Independent");
+      const photoMarkup = optionPhotos[idx]
+        ? `<image href="${optionPhotos[idx]}" x="${cx - 65}" y="${cy - 65}" width="130" height="130" preserveAspectRatio="xMidYMid slice" clip-path="url(#candidate-clip-${idx})" />`
+        : `<text x="${cx}" y="${cy + 12}" font-family="Arial,sans-serif" font-size="36" font-weight="bold" fill="#ffffff" text-anchor="middle">${escapePollSvgText(initials)}</text>`;
+
       optionsSvg += `
-        <!-- Option ${idx + 1} -->
         <g>
+          <defs><clipPath id="candidate-clip-${idx}"><circle cx="${cx}" cy="${cy}" r="65" /></clipPath></defs>
           <circle cx="${cx}" cy="${cy}" r="75" fill="#1e293b" stroke="${partyColor}" stroke-width="6" />
           <circle cx="${cx}" cy="${cy}" r="65" fill="${partyColor}" opacity="0.15" />
-          <text x="${cx}" y="${cy + 12}" font-family="system-ui, -apple-system, sans-serif" font-size="36" font-weight="bold" fill="#ffffff" text-anchor="middle">${initials}</text>
-          <text x="${cx}" y="${cy + 110}" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">${name.substring(0, 18)}</text>
-          <text x="${cx}" y="${cy + 135}" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="bold" fill="${partyColor}" text-anchor="middle">${opt.party || "Independent"}</text>
+          ${photoMarkup}
+          <text x="${cx}" y="${cy + 110}" font-family="Arial,sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">${safeName}</text>
+          <text x="${cx}" y="${cy + 135}" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="${partyColor}" text-anchor="middle">${safeParty}</text>
         </g>
       `;
     });
