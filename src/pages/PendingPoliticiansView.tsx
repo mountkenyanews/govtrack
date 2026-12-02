@@ -79,8 +79,8 @@ export const PendingPoliticiansView: React.FC<Props> = ({ onApproved }) => {
   };
 
   const approve = async (item: PendingPolitician) => {
-    if (!item.photo_url?.trim()) {
-      setMessage(`Add a photograph for ${item.full_name} before approving.`);
+    if (!item.photo_url?.trim() || /(ui-avatars\\.com|Profile_avatar_placeholder|placeholder)/i.test(item.photo_url)) {
+      setMessage(`Replace the placeholder with a real photograph for ${item.full_name} before approving.`);
       return;
     }
     if (!window.confirm(`Approve ${item.full_name} and publish the profile in the public Politicians Directory?`)) return;
@@ -165,6 +165,12 @@ export const PendingPoliticiansView: React.FC<Props> = ({ onApproved }) => {
                   </label>
                   <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Party
                     <input value={item.party || ""} onChange={e => change(item.id, "party", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+                  </label>
+                  <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Date of birth
+                    <input type="date" value={item.date_of_birth || ""} onChange={e => change(item.id, "date_of_birth", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+                  </label>
+                  <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Party colour
+                    <input type="color" value={item.party_color || "#3b82f6"} onChange={e => change(item.id, "party_color", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white p-1" />
                   </label>
                   <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:col-span-2">Photograph URL
                     <input value={item.photo_url || ""} onChange={e => change(item.id, "photo_url", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900" placeholder="Paste a direct image URL or upload a photo above" />
