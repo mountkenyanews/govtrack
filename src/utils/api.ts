@@ -407,6 +407,25 @@ export const api = {
     });
   },
 
+  async getPendingPoliticians(): Promise<any[]> {
+    return apiFetch("/api/admin/pending-politicians");
+  },
+
+  async updatePendingPolitician(id: number, data: any): Promise<any> {
+    return apiFetch(`/api/admin/pending-politicians/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  async approvePendingPolitician(id: number): Promise<Politician> {
+    return apiFetch(`/api/admin/pending-politicians/${id}/approve`, { method: "POST" });
+  },
+
+  async deletePendingPolitician(id: number): Promise<any> {
+    return apiFetch(`/api/admin/pending-politicians/${id}`, { method: "DELETE" });
+  },
+
   async autofillPoll(prompt: string): Promise<any> {
     return apiFetch(`/api/admin/poll/autofill`, {
       method: "POST",
