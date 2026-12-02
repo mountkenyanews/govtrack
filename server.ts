@@ -3446,7 +3446,7 @@ app.post("/api/admin/pending-politicians/:id/approve", async (req, res) => {
   if (index < 0) return res.status(404).json({ error: "Pending politician not found." });
   const draft = (DB as any).pendingPoliticians[index];
   if (!draft.full_name?.trim()) return res.status(400).json({ error: "A name is required before approval." });
-  if (!draft.photo_url?.trim() || /(ui-avatars\\.com|Profile_avatar_placeholder|placeholder)/i.test(draft.photo_url)) return res.status(400).json({ error: "Replace the placeholder with a real profile photo before approval." });
+  if (!draft.photo_url?.trim() || /(ui-avatars\.com|Profile_avatar_placeholder|placeholder)/i.test(draft.photo_url)) return res.status(400).json({ error: "Replace the placeholder with a real profile photo before approval." });
   const duplicate = DB.politicians.some(p => p.full_name.toLowerCase().trim() === draft.full_name.toLowerCase().trim());
   if (duplicate) return res.status(409).json({ error: "A politician with this name is already in the public directory." });
   const nextId = DB.politicians.reduce((max, p) => Math.max(max, p.id), 0) + 1;
