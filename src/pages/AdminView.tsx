@@ -635,9 +635,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
         setPoliticians(politicians.map(p => p.id === selectedLeaderId ? result : p));
         showToastMsg(`Leader profile for "${leaderForm.full_name}" has been updated successfully.`);
       } else {
-        const result = await api.createPolitician(leaderForm);
-        setPoliticians([result, ...politicians]);
-        showToastMsg(`New Leader profile "${leaderForm.full_name}" created and saved.`);
+        const result = await api.createPoliticiansBulk([leaderForm]);
+        const pending = await api.getPendingPoliticians();
+        setPendingPoliticianCount(Array.isArray(pending) ? pending.length : 0);
+        showToastMsg(result.count
+          ? `New profile "${leaderForm.full_name}" saved to Recently Added / Review. It will stay private until approved.`
+          : `"${leaderForm.full_name}" is already in the directory or review queue.`);
       }
       setIsEditingLeader(false);
       setSelectedLeaderId(null);
