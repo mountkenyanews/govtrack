@@ -3373,51 +3373,110 @@ app.post("/api/admin/politician/autofill", async (req, res) => {
   }
 });
 
+// Politician intake queue: imported records stay private until an admin approves them.
+app.get("/api/admin/pending-politicians", (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== "admin") return res.status(403).json({ error: "Admins only." });
+  if (!Array.isArray((DB as any).pendingPoliticians)) (DB as any).pendingPoliticians = [];
+  res.json((DB as any).pendingPoliticians);
+});
+
 app.post("/api/admin/politicians/bulk", async (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== "admin") return res.status(403).json({ error: "Admins only." });
   const { politicians } = req.body;
-  if (!Array.isArray(politicians)) {
-    return res.status(400).json({ error: "Politicians array is required" });
-  }
+  if (!Array.isArray(politicians)) return res.status(400).json({ error: "Politicians array is required" });
+  if (!Array.isArray((DB as any).pendingPoliticians)) (DB as any).pendingPoliticians = [];
 
-  const created: Politician[] = [];
+  const queued: any[] = [];
   for (const item of politicians) {
-    const { full_name, title, country, party, party_color, office, bio, date_of_birth, photo_url } = item;
-    
-    // Check if duplicate exists to prevent double insertion in single turn
-    const exists = DB.politicians.some(p => p.full_name.toLowerCase().trim() === full_name.toLowerCase().trim());
-    if (exists) {
-      continue;
-    }
-
-    const nextId = DB.politicians.reduce((max, p) => p.id > max ? p.id : max, 0) + 1;
-    const newPol: Politician = {
+    const full_name = String(item?.full_name || "").trim();
+    if (!full_name) continue;
+    const normalized = full_name.toLowerCase();
+    const alreadyPublic = DB.politicians.some(p => p.full_name.toLowerCase().trim() === normalized);
+    const alreadyPending = (DB as any).pendingPoliticians.some((p: any) => p.full_name.toLowerCase().trim() === normalized);
+    if (alreadyPublic || alreadyPending) continue;
+    const nextId = (DB as any).pendingPoliticians.reduce((max: number, p: any) => Math.max(max, Number(p.id) || 0), 0) + 1;
+    const draft = {
       id: nextId,
-      full_name: full_name.trim(),
-      photo_url: photo_url || "https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png",
-      title: title || "Representative",
-      country: country || "Kenya",
-      party: party || "Independent",
-      party_color: party_color || "#3b82f6",
-      office: office || "Assembly",
-      bio: bio || "",
-      date_of_birth: date_of_birth || "1980-01-01",
-      approval_rating: 50.0,
-      total_poll_appearances: 0,
-      is_active: true,
-      tags: [country, party].filter(Boolean),
+      full_name,
+      photo_url: item.photo_url || "",
+      title: item.title || "Representative",
+      country: item.country || "Kenya",
+      party: item.party || "Independent",
+      party_color: item.party_color || "#3b82f6",
+      office: item.office || "Assembly",
+      bio: item.bio || "",
+      date_of_birth: item.date_of_birth || "1980-01-01",
+      created_at: new Date().toISOString(),
+      status: "pending_review"
     };
-    DB.politicians.push(newPol);
-    if (newPol.party) {
-      ensurePartyExists(newPol.party, newPol.party_color || "#3b82f6", newPol.country || "Global");
-    }
-    created.push(newPol);
+    (DB as any).pendingPoliticians.push(draft);
+    queued.push(draft);
   }
+  if (queued.length) await saveDatabase();
+  res.status(201).json({ success: true, count: queued.length, queued });
+});
 
-  if (created.length > 0) {
-    await saveDatabase();
+app.put("/api/admin/pending-politicians/:id", async (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== "admin") return res.status(403).json({ error: "Admins only." });
+  if (!Array.isArray((DB as any).pendingPoliticians)) (DB as any).pendingPoliticians = [];
+  const id = Number(req.params.id);
+  const index = (DB as any).pendingPoliticians.findIndex((p: any) => p.id === id);
+  if (index < 0) return res.status(404).json({ error: "Pending politician not found." });
+  const fields = ["full_name", "photo_url", "title", "country", "party", "party_color", "office", "bio", "date_of_birth"];
+  for (const field of fields) {
+    if (req.body[field] !== undefined) (DB as any).pendingPoliticians[index][field] = String(req.body[field]);
   }
+  await saveDatabase();
+  res.json((DB as any).pendingPoliticians[index]);
+});
 
-  res.status(201).json({ success: true, count: created.length, created });
+app.post("/api/admin/pending-politicians/:id/approve", async (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== "admin") return res.status(403).json({ error: "Admins only." });
+  if (!Array.isArray((DB as any).pendingPoliticians)) (DB as any).pendingPoliticians = [];
+  const id = Number(req.params.id);
+  const index = (DB as any).pendingPoliticians.findIndex((p: any) => p.id === id);
+  if (index < 0) return res.status(404).json({ error: "Pending politician not found." });
+  const draft = (DB as any).pendingPoliticians[index];
+  if (!draft.full_name?.trim()) return res.status(400).json({ error: "A name is required before approval." });
+  if (!draft.photo_url?.trim()) return res.status(400).json({ error: "Add a profile photo before approval." });
+  const duplicate = DB.politicians.some(p => p.full_name.toLowerCase().trim() === draft.full_name.toLowerCase().trim());
+  if (duplicate) return res.status(409).json({ error: "A politician with this name is already in the public directory." });
+  const nextId = DB.politicians.reduce((max, p) => Math.max(max, p.id), 0) + 1;
+  const approved: Politician = {
+    id: nextId,
+    full_name: draft.full_name.trim(),
+    photo_url: draft.photo_url,
+    title: draft.title || "Representative",
+    country: draft.country || "Kenya",
+    party: draft.party || "Independent",
+    party_color: draft.party_color || "#3b82f6",
+    office: draft.office || "Assembly",
+    bio: draft.bio || "",
+    date_of_birth: draft.date_of_birth || "1980-01-01",
+    approval_rating: 50,
+    total_poll_appearances: 0,
+    is_active: true,
+    tags: [draft.country, draft.party].filter(Boolean)
+  };
+  DB.politicians.push(approved);
+  if (approved.party) ensurePartyExists(approved.party, approved.party_color || "#3b82f6", approved.country || "Global");
+  (DB as any).pendingPoliticians.splice(index, 1);
+  await saveDatabase();
+  res.status(201).json(approved);
+});
+
+app.delete("/api/admin/pending-politicians/:id", async (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== "admin") return res.status(403).json({ error: "Admins only." });
+  if (!Array.isArray((DB as any).pendingPoliticians)) (DB as any).pendingPoliticians = [];
+  const id = Number(req.params.id);
+  (DB as any).pendingPoliticians = (DB as any).pendingPoliticians.filter((p: any) => p.id !== id);
+  await saveDatabase();
+  res.json({ success: true });
 });
 
 app.post("/api/admin/poll/autofill", async (req, res) => {
