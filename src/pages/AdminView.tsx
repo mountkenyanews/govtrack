@@ -1139,7 +1139,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div>
                   <h2 className="text-sm font-black text-slate-800 font-mono uppercase">Master Politician Directory</h2>
-                  <p className="text-[11px] text-slate-500">Inject profiles into the general feed, rewrite bios, set and configure initial metrics.</p>
+                  <p className="text-[11px] text-slate-500">Manage approved public profiles. New additions are held in the private review queue until approved.</p>
                 </div>
                 {!isEditingLeader && !isMassImporting && (
                   <div className="flex flex-wrap gap-2">
