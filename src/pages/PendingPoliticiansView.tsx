@@ -79,7 +79,7 @@ export const PendingPoliticiansView: React.FC<Props> = ({ onApproved }) => {
   };
 
   const approve = async (item: PendingPolitician) => {
-    if (!item.photo_url?.trim() || /(ui-avatars\\.com|Profile_avatar_placeholder|placeholder)/i.test(item.photo_url)) {
+    if (!item.photo_url?.trim() || /(ui-avatars\.com|Profile_avatar_placeholder|placeholder)/i.test(item.photo_url)) {
       setMessage(`Replace the placeholder with a real photograph for ${item.full_name} before approving.`);
       return;
     }
