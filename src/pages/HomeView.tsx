@@ -241,6 +241,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   };
 
   const heroLeaderAvatars = politicians.slice(0, 4);
+  const trackedPoliticians = politicians.slice(0, 12);
 
   return (
     <div className="relative overflow-hidden bg-white text-[#111827]">
@@ -363,6 +364,79 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           </div>
         </div>
       </section>
+
+      {trackedPoliticians.length > 0 && (
+        <section
+          aria-labelledby="tracked-politicians-title"
+          className="relative z-10 py-10 sm:py-14"
+        >
+          <div className="mx-auto mb-6 flex max-w-7xl items-end justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <div>
+              <span className="block text-xs font-semibold text-[#7C5CFF]">Leadership index</span>
+              <h2
+                id="tracked-politicians-title"
+                className="mt-1 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl"
+              >
+                Tracked Politicians
+              </h2>
+            </div>
+            <button
+              onClick={() => onNavigate("/politicians")}
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#6C47FF] transition-colors hover:text-[#4F32D9]"
+            >
+              View all
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div
+            className="politician-marquee-viewport"
+            aria-label="Tracked politicians"
+          >
+            <div className="politician-marquee-track">
+              {[0, 1].map((copyIndex) => (
+                <div
+                  key={copyIndex}
+                  className="politician-marquee-group"
+                  aria-hidden={copyIndex === 1}
+                >
+                  {trackedPoliticians.map((politician) => (
+                    <button
+                      key={`${copyIndex}-${politician.id}`}
+                      type="button"
+                      tabIndex={copyIndex === 0 ? 0 : -1}
+                      onClick={() => onNavigate(`/politicians/${politician.id}`)}
+                      className="flex w-[280px] shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 text-left shadow-[0_8px_30px_rgba(15,23,42,0.05)] transition-colors hover:border-[#C4B5FD] sm:w-[320px] sm:p-4"
+                    >
+                      <PoliticianAvatar
+                        name={politician.full_name}
+                        photo_url={politician.photo_url}
+                        party_color={politician.party_color}
+                        size="lg"
+                        showTooltip={false}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-[#111827]">
+                          {politician.full_name}
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-slate-500">
+                          {politician.title || politician.office}
+                        </span>
+                        <span className="mt-1.5 block truncate text-[11px] font-medium text-slate-400">
+                          {politician.party} · {politician.country}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[#F3EFFF] px-2.5 py-1 text-xs font-bold text-[#6C47FF]">
+                        {Math.round(politician.approval_rating || 0)}%
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* SECTION 2: FEATURES CAROUSEL */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
