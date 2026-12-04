@@ -2821,7 +2821,7 @@ app.delete("/api/admin/polls/:id", async (req, res) => {
 });
 
 app.post("/api/admin/politicians", async (req, res) => {
-  const { full_name, title, country, party, party_color, office, bio, date_of_birth, photo_url } = req.body;
+  const { full_name, title, country, county, party, party_color, office, bio, date_of_birth, photo_url } = req.body;
   if (!full_name || !photo_url) {
     return res.status(400).json({ error: "Name and profile photo are required." });
   }
@@ -2838,6 +2838,7 @@ app.post("/api/admin/politicians", async (req, res) => {
     photo_url,
     title,
     country,
+    county: county || "",
     party,
     party_color: party_color || "#3b82f6",
     office,
@@ -2864,12 +2865,13 @@ app.put("/api/admin/politicians/:id", async (req, res) => {
     return res.status(404).json({ error: "Politician not found" });
   }
 
-  const { full_name, title, country, party, party_color, office, bio, date_of_birth, photo_url, approval_rating, is_active } = req.body;
+  const { full_name, title, country, county, party, party_color, office, bio, date_of_birth, photo_url, approval_rating, is_active } = req.body;
   
   if (full_name) DB.politicians[polIndex].full_name = full_name;
   if (photo_url) DB.politicians[polIndex].photo_url = photo_url;
   if (title !== undefined) DB.politicians[polIndex].title = title;
   if (country !== undefined) DB.politicians[polIndex].country = country;
+  if (county !== undefined) DB.politicians[polIndex].county = county;
   if (party !== undefined) DB.politicians[polIndex].party = party;
   if (party_color !== undefined) DB.politicians[polIndex].party_color = party_color;
   if (office !== undefined) DB.politicians[polIndex].office = office;
@@ -3407,6 +3409,7 @@ app.post("/api/admin/politicians/bulk", async (req, res) => {
       photo_url: item.photo_url || "",
       title: item.title || "Representative",
       country: item.country || "Kenya",
+      county: item.county || "",
       party: item.party || "Independent",
       party_color: item.party_color || "#3b82f6",
       office: item.office || "Assembly",
@@ -3429,7 +3432,7 @@ app.put("/api/admin/pending-politicians/:id", async (req, res) => {
   const id = Number(req.params.id);
   const index = (DB as any).pendingPoliticians.findIndex((p: any) => p.id === id);
   if (index < 0) return res.status(404).json({ error: "Pending politician not found." });
-  const fields = ["full_name", "photo_url", "title", "country", "party", "party_color", "office", "bio", "date_of_birth"];
+  const fields = ["full_name", "photo_url", "title", "country", "county", "party", "party_color", "office", "bio", "date_of_birth"];
   for (const field of fields) {
     if (req.body[field] !== undefined) (DB as any).pendingPoliticians[index][field] = String(req.body[field]);
   }
@@ -3456,6 +3459,7 @@ app.post("/api/admin/pending-politicians/:id/approve", async (req, res) => {
     photo_url: draft.photo_url,
     title: draft.title || "Representative",
     country: draft.country || "Kenya",
+    county: draft.county || "",
     party: draft.party || "Independent",
     party_color: draft.party_color || "#3b82f6",
     office: draft.office || "Assembly",
