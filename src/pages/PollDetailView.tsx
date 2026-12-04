@@ -627,11 +627,6 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
             ))}
           </svg>
         </div>
-        <p className="text-[10px] text-slate-400">
-          {timeline.adminVotes > 0
-            ? `${timeline.adminVotes.toLocaleString()} admin-entered votes are randomly allocated across the poll period; recorded votes remain on their actual dates.`
-            : `${timeline.recordedVotes.toLocaleString()} timestamped votes are shown on their actual dates.`}
-        </p>
       </div>
     );
   };
