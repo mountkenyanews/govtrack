@@ -34,6 +34,48 @@ body {
   width: min(42%, 38rem);
 }
 
+@keyframes politician-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.politician-marquee-viewport {
+  overflow: hidden;
+}
+
+.politician-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: politician-marquee 42s linear infinite;
+}
+
+.politician-marquee-track:hover,
+.politician-marquee-track:focus-within {
+  animation-play-state: paused;
+}
+
+.politician-marquee-group {
+  display: flex;
+  flex: none;
+  gap: 1rem;
+  padding-right: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .politician-marquee-track {
+    animation: none;
+  }
+
+  .politician-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .politician-marquee-viewport {
+    overflow-x: auto;
+  }
+}
+
 @media (max-width: 767px) {
   .landing-hero {
     aspect-ratio: auto;
