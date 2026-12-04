@@ -411,6 +411,10 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
     leaderOption = poll.options.reduce((prev, curr) => (curr.vote_count > prev.vote_count ? curr : prev));
   }
 
+  // Keep the live standings ranked by vote count: highest first, lowest last.
+  // Recomputed on every render so candidates move automatically after refreshed vote totals.
+  const rankedOptions = [...poll.options].sort((a, b) => b.vote_count - a.vote_count);
+
   // Pure React dynamic SVG Line chart of vote aggregates over mock historic progression as requested!
   const renderTrendChart = () => {
     if (poll.options.length === 0) return null;
@@ -481,7 +485,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         <h4 className="text-xs font-black tracking-widest text-slate-400 uppercase">VOLUMETRIC SPLIT</h4>
         <div className="relative w-44 h-44 flex items-center justify-center">
           <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full transform -rotate-90">
-            {poll.options.map((option, index) => {
+            {rankedOptions.map((option, index) => {
               const fraction = option.vote_count / poll.total_votes;
               const angle = fraction * 360;
               
@@ -531,7 +535,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
 
         {/* Custom legendary map colors */}
         <div className="w-full space-y-1">
-          {poll.options.map((option, index) => {
+          {rankedOptions.map((option, index) => {
             const col = option.party_color || colors[index % colors.length];
             return (
               <div key={option.id} className="flex items-center gap-2 text-xs">
@@ -669,7 +673,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Progress lists */}
                 <div className="lg:col-span-7 space-y-3.5">
-                  {poll.options.map((opt) => {
+                  {rankedOptions.map((opt) => {
                     const isSelectedVal = votedOptionIds.includes(opt.id);
                     const isLeading = leaderOption?.id === opt.id;
                     return (
