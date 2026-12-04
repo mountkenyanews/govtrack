@@ -1038,8 +1038,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const pendingPolls = polls.filter(p => p.status === "scheduled");
   const publishedPolls = polls.filter(p => p.status !== "scheduled");
-  const leaderCountries = Array.from(new Set(politicians.map(p => p.country?.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-  const leaderCounties = Array.from(new Set(politicians.map(p => p.county?.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const leaderCountries = Array.from(new Set(politicians.map(p => p.country?.trim()).filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b));
+  const leaderCounties = Array.from(new Set(politicians.map(p => p.county?.trim()).filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b));
   const visibleLeaders = politicians.filter(p => {
     const search = leaderSearchTerm.trim().toLowerCase();
     const matchesSearch = !search || [p.full_name, p.title, p.party, p.office, p.country, p.county].some(value => value?.toLowerCase().includes(search));
@@ -1694,7 +1694,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           </span>
                           <h4 className="font-black text-slate-900 text-sm leading-tight">{pol.full_name}</h4>
                           <p className="text-[11px] text-slate-500 flex items-center gap-1 font-mono">
-                            <Globe className="w-3" /> {pol.country} • {pol.title}
+                            <Globe className="w-3" /> {pol.country}{pol.county ? ` • ${pol.county}` : ""} • {pol.title}
                           </p>
                         </div>
                       </div>
