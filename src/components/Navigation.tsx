@@ -70,24 +70,21 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#0A1628] text-white shadow-md border-b border-slate-800">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md text-[#111827] border-b border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between h-20">
           {/* Logo Brand Mark */}
           <div className="flex items-center gap-3">
-            <button 
-              onClick={() => handleNavClick("/")} 
-              className="flex items-center gap-2 group text-left"
+            <button
+              onClick={() => handleNavClick("/")}
+              className="flex items-center gap-2.5 group text-left"
             >
-              <div className="w-10 h-10 rounded-sm bg-[#F5A623] flex items-center justify-center text-[#0A1628] font-bold shadow-md transition-transform group-hover:scale-105">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#6C47FF] via-[#7C5CFF] to-[#9D7BFF] flex items-center justify-center text-white shadow-[0_6px_18px_rgba(108,71,255,0.35)] transition-transform group-hover:scale-105 ring-4 ring-[#F3EFFF]">
                 <Vote className="w-5 h-5" />
               </div>
               <div>
-                <span className="block text-lg font-black tracking-tighter text-white uppercase group-hover:text-brand-gold">
+                <span className="block text-xl font-extrabold tracking-tight text-[#111827] group-hover:text-[#6C47FF] transition-colors">
                   GovTrack
-                </span>
-                <span className="block text-[8px] tracking-widest text-[#F5A623] font-bold uppercase transition-opacity">
-                  Voice & Accountability
                 </span>
               </div>
             </button>
@@ -101,10 +98,10 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
                 <button
                   key={item.path}
                   onClick={() => handleNavClick(item.path)}
-                  className={`px-3.5 py-2 rounded font-bold text-xs tracking-wide transition-all ${
-                    active 
-                      ? "text-white bg-white/10" 
-                      : "text-slate-300 hover:text-white hover:bg-white/5"
+                  className={`px-3.5 py-2 rounded-full font-medium text-xs tracking-wide transition-all ${
+                    active
+                      ? "text-[#6C47FF] font-semibold bg-[#F5F3FF]"
+                      : "text-slate-600 hover:text-[#6C47FF] hover:bg-slate-50"
                   }`}
                 >
                   {item.label}
@@ -115,46 +112,38 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
 
           {/* Quick CTA and User details */}
           <div className="hidden md:flex items-center gap-3">
-            <button
-              onClick={() => handleNavClick("/create")}
-              className="inline-flex items-center gap-1 bg-[#F5A623] hover:bg-[#F5A623]/90 text-[#0A1628] font-black text-xs px-3.5 py-2.5 rounded shadow transition-all hover:scale-[1.02]"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Poll</span>
-            </button>
-
             {currentUser ? (
               <div className="relative">
                 <button
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-2.5 bg-slate-800 hover:bg-slate-700/80 p-1.5 rounded-full pr-3 border border-slate-700 transition"
+                  className="flex items-center gap-2 bg-white hover:bg-slate-50 p-1 rounded-full pr-3.5 border border-slate-200 transition shadow-xs"
                 >
-                  <img 
-                    src={currentUser.avatar_url} 
-                    alt={currentUser.display_name} 
-                    className="w-8 h-8 rounded-full border border-slate-600 object-cover" 
+                  <img
+                    src={currentUser.avatar_url}
+                    alt={currentUser.display_name}
+                    className="w-8 h-8 rounded-full object-cover border border-slate-200"
                     referrerPolicy="no-referrer"
                   />
                   <div className="text-left leading-tight hidden lg:block">
-                    <span className="block text-xs font-bold text-slate-100 max-w-[100px] truncate">
+                    <span className="block text-xs font-bold max-w-[100px] truncate text-[#111827]">
                       {currentUser.display_name}
                     </span>
-                    <span className="block text-[9px] font-semibold text-[#F5A623] uppercase">
+                    <span className="block text-[9px] font-semibold uppercase text-[#6C47FF]">
                       {currentUser.role}
                     </span>
                   </div>
                 </button>
 
                 {isDropdownOpen && (
-                  <div className="absolute right-0 mt-2.5 w-52 bg-white rounded-lg shadow-xl text-slate-800 overflow-hidden border border-slate-100 z-50">
+                  <div className="absolute right-0 mt-2.5 w-52 bg-white rounded-2xl shadow-xl text-slate-800 overflow-hidden border border-slate-100 z-50">
                     <div className="p-3 border-b border-slate-50">
-                      <p className="font-extrabold text-sm text-[#0A1628] truncate">{currentUser.display_name}</p>
+                      <p className="font-bold text-sm text-[#111827] truncate">{currentUser.display_name}</p>
                       <p className="text-[10px] text-slate-400 font-mono truncate">{currentUser.email}</p>
                     </div>
 
                     <button
                       onClick={() => handleNavClick("/dashboard")}
-                      className="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-2"
+                      className="w-full text-left px-4 py-2.5 text-xs hover:bg-[#F7F5FF] font-semibold text-slate-700 hover:text-[#6C47FF] flex items-center gap-2 transition-colors"
                     >
                       <UserIcon className="w-4 h-4 text-slate-400" />
                       <span>My Dashboard</span>
@@ -183,11 +172,19 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
             ) : (
               <button
                 onClick={() => handleNavClick("/login")}
-                className="bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-4 py-2.5 rounded border border-white/25 transition-all"
+                className="bg-white hover:bg-slate-50 text-[#111827] font-semibold text-xs px-5 py-2.5 rounded-full border border-slate-300 transition-all"
               >
                 Sign In
               </button>
             )}
+
+            <button
+              onClick={() => handleNavClick("/create")}
+              className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.28)] transition-all hover:scale-[1.02]"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Poll</span>
+            </button>
           </div>
 
           {/* Hamburger Menu Icon for Mobile screens */}
@@ -195,16 +192,16 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
             {!currentUser && (
               <button
                 onClick={() => handleNavClick("/login")}
-                className="text-xs bg-white/10 text-white font-bold px-3 py-1.5 rounded border border-white/20 mr-1"
+                className="text-xs bg-white text-[#111827] font-semibold px-3.5 py-1.5 rounded-full border border-slate-300 mr-1"
               >
                 Login
               </button>
             )}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-1 rounded bg-slate-800 hover:bg-slate-700"
+              className="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-[#111827]"
             >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
@@ -212,23 +209,23 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
 
       {/* Mobile Drawer Overlay */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden bg-[#0A1628] border-t border-slate-800 animate-fade-in divide-y divide-slate-800/60 pb-4">
+        <div className="lg:hidden bg-white border-t border-slate-100 divide-y divide-slate-100 pb-4 shadow-lg">
           <div className="p-3 flex items-center justify-between">
             {currentUser && (
-              <div 
+              <div
                 onClick={() => handleNavClick("/dashboard")}
                 className="flex items-center gap-2 cursor-pointer"
               >
                 <img src={currentUser.avatar_url} className="w-9 h-9 rounded-full object-cover" />
                 <div className="text-left leading-tight">
-                  <p className="text-xs font-bold text-white">{currentUser.display_name}</p>
-                  <p className="text-[9px] text-[#F5A623] font-bold uppercase">{currentUser.role}</p>
+                  <p className="text-xs font-bold text-[#111827]">{currentUser.display_name}</p>
+                  <p className="text-[9px] font-bold uppercase text-[#6C47FF]">{currentUser.role}</p>
                 </div>
               </div>
             )}
             <button
               onClick={() => handleNavClick("/create")}
-              className="inline-flex items-center gap-1 bg-[#F5A623] text-[#0A1628] font-bold text-xs px-3.5 py-1.5 rounded"
+              className="inline-flex items-center gap-1 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white font-semibold text-xs px-4 py-2 rounded-full"
             >
               <Plus className="w-4 h-4" />
               <span>Create Poll</span>
@@ -243,13 +240,13 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
                 <button
                   key={item.path}
                   onClick={() => handleNavClick(item.path)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded text-left text-sm font-bold ${
-                    active 
-                      ? "bg-white/10 text-white" 
-                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-semibold ${
+                    active
+                      ? "bg-[#F5F3FF] text-[#6C47FF]"
+                      : "text-slate-700 hover:bg-slate-50"
                   }`}
                 >
-                  <IconComp className="w-4 h-4 text-[#F5A623]" />
+                  <IconComp className="w-4 h-4 text-[#6C47FF]" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -262,7 +259,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
                 {currentUser.role === "admin" && (
                   <button
                     onClick={() => handleNavClick("/admin")}
-                    className="w-full flex items-center gap-2 bg-red-950/40 text-red-400 hover:bg-red-900 border border-red-900 px-4 py-2.5 rounded font-bold text-xs"
+                    className="w-full flex items-center gap-2 bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 px-4 py-2.5 rounded-xl font-bold text-xs"
                   >
                     <ShieldAlert className="w-4 h-4" />
                     <span>Admin Dashboard</span>
@@ -270,7 +267,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
                 )}
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2.5 rounded font-bold text-xs"
+                  className="w-full flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2.5 rounded-xl font-bold text-xs"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Log Out of Account</span>
@@ -279,7 +276,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentPath, onNavigate 
             ) : (
               <button
                 onClick={() => handleNavClick("/login")}
-                className="w-full bg-[#F5A623] text-[#0A1628] font-black py-2.5 rounded font-bold text-xs"
+                className="w-full bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white font-semibold py-2.5 rounded-full text-xs"
               >
                 Sign In / Join GovTrack
               </button>

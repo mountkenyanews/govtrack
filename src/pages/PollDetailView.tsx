@@ -736,16 +736,16 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
                     <div
                       key={opt.id}
                       onClick={() => handleOptionClick(opt.id)}
-                      className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between hover:bg-slate-50/50 ${
+                      className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between hover:bg-[#F7F5FF]/50 ${
                         isChecked 
-                          ? "border-brand-gold bg-brand-gold/5 shadow" 
+                          ? "border-[#6C47FF] bg-[#F7F5FF] shadow-xs"
                           : "border-slate-100 bg-white"
                       }`}
                     >
                       <div className="flex items-center gap-4">
                         <PoliticianAvatar name={opt.label} photo_url={opt.photo_url} party_color={opt.party_color} size="md" showTooltip={false} />
                         <div className="text-left">
-                          <h4 className="font-extrabold text-[#0A1628] text-sm flex items-center gap-2">
+                          <h4 className="font-bold text-[#111827] text-sm flex items-center gap-2">
                             {opt.label}
                             {opt.party && (
                               <span 
@@ -761,9 +761,9 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
                       </div>
 
                       {/* Custom input checks */}
-                      <div className="w-5 h-5 rounded-full border-2 flex items-center justify-center">
+                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isChecked ? "border-[#6C47FF]" : "border-slate-300"}`}>
                         {isChecked && (
-                          <span className="w-3 h-3 bg-brand-gold rounded-full"></span>
+                          <span className="w-3 h-3 bg-[#6C47FF] rounded-full"></span>
                         )}
                       </div>
                     </div>
@@ -772,12 +772,12 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
               </div>
 
               <div className="pt-4 flex flex-col md:flex-row items-center justify-between gap-4 border-t border-slate-100">
-                <p className="text-[10px] text-slate-400 italic">
+                <p className="text-[11px] text-slate-400 italic">
                   🛡 Double voting is checked automatically using secure IP matching filters. Citizens vote anonymously.
                 </p>
                 <button
                   onClick={handleCastVote}
-                  className="w-full md:w-auto bg-[#0A1628] hover:bg-brand-gold text-white hover:text-[#0A1628] font-black text-sm px-8 py-3 rounded-lg shadow-md transition transform hover:scale-[1.02] inline-flex items-center justify-center gap-1.5"
+                  className="w-full md:w-auto bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-sm px-8 py-3 rounded-full shadow-[0_8px_24px_rgba(108,71,255,0.3)] transition transform hover:scale-[1.02] inline-flex items-center justify-center gap-1.5"
                 >
                   Cast Official Vote <ChevronRight className="w-4 h-4" />
                 </button>
@@ -786,10 +786,10 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
           )}
 
           {/* Social widget share cards */}
-          <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="bg-[#F7F5FF] p-5 rounded-2xl border border-[#EFEAFF] flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="text-left space-y-0.5">
-              <h4 className="font-extrabold text-[#0A1628] text-xs">Share or Embed this Poll widget</h4>
-              <p className="text-[10px] text-slate-500">Enable readers of your blogs/news reports to vote dynamically.</p>
+              <h4 className="font-bold text-[#111827] text-xs">Share or Embed this Poll widget</h4>
+              <p className="text-[11px] text-slate-500">Enable readers of your blogs/news reports to vote dynamically.</p>
             </div>
             <ShareButtons url={`/polls/${poll.id}`} title={poll.title} />
           </div>
@@ -799,11 +799,11 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
 
       {/* DISCUSSIONS / COMMENTS SECTIONS */}
       {poll.allow_comments && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)] p-6 space-y-6">
           <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
-              <MessageSquare className="w-4.5 h-4.5 text-[#F5A623]" />
-              Debates & Community Threads ({comments.length})
+            <h3 className="font-bold text-[#111827] text-sm flex items-center gap-1.5">
+              <MessageSquare className="w-4.5 h-4.5 text-[#6C47FF]" />
+              Debates &amp; Community Threads ({comments.length})
             </h3>
           </div>
 
@@ -815,25 +815,25 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
                 onChange={(e) => setCommentInput(e.target.value)}
                 placeholder="Post your analytical opinion on this political index..."
                 maxLength={400}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs focus:outline-none focus:border-brand-gold text-slate-800 font-medium"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs focus:outline-none focus:border-[#6C47FF] text-slate-800 font-medium"
                 rows={3}
               />
               <div className="flex justify-between items-center text-[10px] text-slate-400">
                 <span>Remain respectful of community guidelines. Max 400 chars.</span>
                 <button
                   onClick={() => handlePostComment(null)}
-                  className="bg-[#0A1628] text-white font-extrabold text-xs px-4 py-2 rounded"
+                  className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white font-semibold text-xs px-5 py-2 rounded-full"
                 >
                   Post Comment
                 </button>
               </div>
             </div>
           ) : (
-            <div className="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-4 text-center">
-              <p className="text-xs text-slate-500 font-medium font-mono">You must sign in to join community discussion boards.</p>
+            <div className="bg-[#F7F5FF] border border-[#EFEAFF] rounded-2xl p-5 text-center">
+              <p className="text-xs text-slate-600 font-medium">You must sign in to join community discussion boards.</p>
               <button 
                 onClick={() => onNavigate("/login")} 
-                className="mt-2.5 bg-[#0A1628] text-white text-[11px] font-bold px-3 py-1.5 rounded"
+                className="mt-3 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white text-xs font-semibold px-5 py-2 rounded-full"
               >
                 Sign In
               </button>

@@ -95,16 +95,17 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="border-b border-slate-100 pb-4">
-        <h1 className="text-3xl font-black text-[#0A1628] tracking-tight">Browse Public Opinion Polls</h1>
-        <p className="text-xs text-slate-500">Trace worldwide policy alignments, party directions, and leader approval indexes.</p>
+      <div className="space-y-1.5 pb-2">
+        <span className="block text-xs font-semibold text-[#7C5CFF]">Public Directory</span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">Browse Public Opinion Polls</h1>
+        <p className="text-xs sm:text-sm text-slate-500">Trace worldwide policy alignments, party directions, and leader approval indexes.</p>
       </div>
 
       {/* Control bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         {/* Search Input bar */}
         <div className="relative flex-1 min-w-[280px]">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+          <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search className="w-4 h-4" />
           </span>
           <input
@@ -112,7 +113,7 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search polls by title or issue keyword..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-[#F5A623] text-slate-800 font-medium"
+            className="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-[#6C47FF] text-slate-800 font-medium"
           />
           {search && (
             <button 
@@ -137,7 +138,7 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
           <select
             value={sortField}
             onChange={(e) => setSortField(e.target.value)}
-            className="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-lg p-2 font-bold focus:outline-none"
+            className="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-full px-4 py-2 font-semibold focus:outline-none focus:border-[#6C47FF]"
           >
             <option value="Most Votes">Sort: Most Votes</option>
             <option value="Most Recent">Sort: Most Recent</option>
@@ -146,17 +147,17 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
           </select>
 
           {/* View Modes */}
-          <div className="hidden sm:flex items-center border border-slate-200 rounded-lg overflow-hidden bg-slate-50 p-0.5">
+          <div className="hidden sm:flex items-center border border-slate-200 rounded-full overflow-hidden bg-slate-50 p-0.5">
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded ${viewMode === "grid" ? "bg-white shadow text-[#0A1628]" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-1.5 rounded-full ${viewMode === "grid" ? "bg-white shadow text-[#6C47FF]" : "text-slate-400 hover:text-slate-600"}`}
               title="Grid Layout"
             >
               <Grid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`p-1.5 rounded ${viewMode === "list" ? "bg-white shadow text-[#0A1628]" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-1.5 rounded-full ${viewMode === "list" ? "bg-white shadow text-[#6C47FF]" : "text-slate-400 hover:text-slate-600"}`}
               title="Table Layout"
             >
               <List className="w-4 h-4" />
@@ -167,12 +168,12 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Sidebar Filter Area (desktop) */}
-        <aside className="hidden lg:block space-y-6 bg-white p-5 rounded-xl border border-slate-100 shadow-sm self-start">
+        <aside className="hidden lg:block space-y-6 bg-white p-5 rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)] self-start">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h3 className="font-extrabold text-sm text-[#0A1628] uppercase tracking-wider font-mono">Filter Directory</h3>
+            <h3 className="font-bold text-xs text-[#111827] uppercase tracking-wider">Filter Directory</h3>
             <button 
               onClick={clearAllFilters}
-              className="text-[10px] font-bold text-red-500 hover:underline"
+              className="text-[11px] font-semibold text-red-500 hover:underline"
             >
               Reset
             </button>
@@ -195,8 +196,8 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
                     className="w-full flex items-center justify-between text-left text-xs font-semibold py-1 text-slate-600 hover:text-slate-900"
                   >
                     <span>{st.label}</span>
-                    <span className="text-[#F5A623]">
-                      {checked ? <CheckSquare className="w-4 h-4 fill-brand-blue" /> : <Square className="w-4 h-4" />}
+                    <span className="text-[#6C47FF]">
+                      {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-300" />}
                     </span>
                   </button>
                 );
@@ -217,8 +218,8 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
                     className="w-full flex items-center justify-between text-left text-xs font-semibold py-1 text-slate-600 hover:text-slate-900"
                   >
                     <span>{cat}</span>
-                    <span className="text-[#F5A623]">
-                      {checked ? <CheckSquare className="w-4 h-4 fill-brand-blue" /> : <Square className="w-4 h-4" />}
+                    <span className="text-[#6C47FF]">
+                      {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-300" />}
                     </span>
                   </button>
                 );
@@ -335,7 +336,7 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
                           <td className="p-4 text-right">
                             <button
                               onClick={() => onNavigate(`/polls/${p.id}`)}
-                              className="text-xs bg-[#0A1628] hover:bg-[#F5A623] hover:text-[#0A1628] text-white font-bold px-3 py-1.5 rounded"
+                              className="text-xs bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white font-semibold px-4 py-1.5 rounded-full hover:opacity-95"
                             >
                               Inspect
                             </button>
@@ -442,7 +443,7 @@ export const BrowsePollsView: React.FC<BrowsePollsViewProps> = ({ onNavigate }) 
               </button>
               <button 
                 onClick={() => setShowMobileFilters(false)}
-                className="w-full bg-[#0A1628] text-white py-2.5 rounded text-xs font-bold"
+                className="w-full bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white py-2.5 rounded-full text-xs font-semibold"
               >
                 Apply Filters
               </button>

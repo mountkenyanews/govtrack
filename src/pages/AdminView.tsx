@@ -1079,19 +1079,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-left">
       
       {/* Admin header */}
-      <section className="bg-slate-900 text-slate-50 p-6 rounded-2xl border border-slate-800 shadow-md flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 bg-brand-gold text-slate-950 font-black text-[9px] tracking-wider px-2 py-0.5 rounded uppercase font-mono">
-            <Lock className="w-3 h-3 text-slate-950 fill-slate-950" /> Portal Oversight Console
+      <section className="bg-[#0E0F14] text-slate-50 p-7 rounded-[28px] shadow-[0_20px_50px_rgba(15,23,42,0.14)] flex flex-wrap items-center justify-between gap-4 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(108,71,255,0.28)_0%,transparent_65%)]"
+        />
+        <div className="space-y-1.5 relative z-10">
+          <div className="inline-flex items-center gap-1.5 bg-[#6C47FF]/25 border border-[#7C5CFF]/40 text-[#C4B5FD] font-semibold text-[11px] px-3 py-1 rounded-full">
+            <Lock className="w-3 h-3 text-[#C4B5FD]" /> Portal Oversight Console
           </div>
-          <h1 className="text-xl md:text-3xl font-black leading-none tracking-tight">GovTrack Central Admin</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold leading-tight tracking-tight">GovTrack Central Admin</h1>
           <p className="text-xs text-slate-300">
             Securely feed profiles, modify charts/ballots, edit debate feeds, override vote ratios, and moderate citizen comment dialogues.
           </p>
         </div>
         <button 
           onClick={loadAdminMetrics}
-          className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold p-2.5 rounded shadow text-xs flex items-center gap-1 transition font-mono"
+          className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold px-5 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.3)] text-xs flex items-center gap-1.5 transition relative z-10"
         >
           <RefreshCw className="w-4 h-4" /> Synchronize DB
         </button>
@@ -1118,18 +1122,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
           { label: "Total Platform Comments", value: comments.length, icon: MessageSquare, color: "text-amber-500" },
           { label: "Pending Approvals", value: pendingPolls.length, icon: Clock, color: "text-red-500" }
         ].map((item, idx) => (
-          <div key={idx} className="bg-white p-4 border border-slate-200 rounded-xl shadow-xs flex items-center justify-between gap-2">
+          <div key={idx} className="bg-white p-4 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex items-center justify-between gap-2">
             <div>
-              <span className="block text-[8px] uppercase tracking-wider font-bold text-slate-400 font-mono leading-none">{item.label}</span>
-              <span className="text-xl font-black text-slate-900 block mt-1 font-mono leading-none">{item.value}</span>
+              <span className="block text-[9px] uppercase tracking-wider font-bold text-slate-400 leading-none">{item.label}</span>
+              <span className="text-xl font-extrabold text-[#111827] block mt-1.5 font-mono leading-none">{item.value}</span>
             </div>
-            <item.icon className={`w-6 h-6 ${item.color} opacity-75`} />
+            <div className="w-9 h-9 rounded-full bg-[#F3EFFF] flex items-center justify-center shrink-0">
+              <item.icon className="w-4 h-4 text-[#6C47FF]" />
+            </div>
           </div>
         ))}
       </div>
 
       {/* Tab Navigations */}
-      <div className="flex border-b border-slate-200 gap-1 overflow-x-auto">
+      <div className="flex border-b border-slate-100 gap-1 overflow-x-auto">
         {[
           { id: "leaders", label: "🇺🇳 Leaders & Portfolios", count: politicians.length },
           { id: "pending-politicians", label: "🕵️ Recently Added / Review", count: pendingPoliticianCount },
@@ -1150,14 +1156,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
               setIsEditingNews(false);
               setIsEditingParty(false);
             }}
-            className={`px-4 py-3 font-bold text-xs font-mono uppercase tracking-wider transition-all border-b-2 shrink-0 flex items-center gap-1.5 ${
+            className={`px-4 py-3 font-semibold text-xs transition-all border-b-2 shrink-0 flex items-center gap-1.5 ${
               activeTab === p.id 
-                ? "border-brand-blue text-brand-blue bg-blue-50/20" 
-                : "border-transparent text-slate-500 hover:text-slate-800"
+                ? "border-[#6C47FF] text-[#6C47FF] bg-[#F5F3FF]/50"
+                : "border-transparent text-slate-500 hover:text-[#111827]"
             }`}
           >
             {p.label}
-            <span className="bg-slate-200 text-slate-700 rounded-full px-1.5 py-0.25 text-[9px] font-sans font-black">{p.count}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${activeTab === p.id ? "bg-[#6C47FF] text-white" : "bg-slate-100 text-slate-600"}`}>{p.count}</span>
           </button>
         ))}
       </div>

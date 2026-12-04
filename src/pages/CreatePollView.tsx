@@ -187,17 +187,17 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       
       {/* Step progress bar */}
-      <section className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-        <div className="flex items-center justify-between text-xs font-mono font-bold text-slate-400">
-          <span>CREATOR WIZARD ASSISTANT</span>
-          <span className="text-[#F5A623]">STAGE {step} OF 3</span>
+      <section className="bg-white p-6 rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)] space-y-4">
+        <div className="flex items-center justify-between text-xs font-semibold">
+          <span className="text-slate-400 uppercase tracking-wider">Creator Wizard Assistant</span>
+          <span className="text-[#6C47FF]">Stage {step} of 3</span>
         </div>
         <div className="flex gap-2">
           {[1,2,3].map(n => (
             <div 
               key={n} 
-              className={`h-2.5 flex-1 rounded-full transition-colors ${
-                step >= n ? "bg-[#0A1628]" : "bg-slate-100"
+              className={`h-2 flex-1 rounded-full transition-colors ${
+                step >= n ? "bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6]" : "bg-slate-100"
               }`}
             ></div>
           ))}
@@ -311,7 +311,7 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
           <div className="pt-4 flex justify-end">
             <button
               onClick={handleNextStep}
-              className="bg-[#0A1628] hover:bg-brand-gold hover:text-[#0A1628] text-white font-black text-xs px-6 py-2.5 rounded shadow inline-flex items-center gap-1"
+              className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-6 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.28)] inline-flex items-center gap-1"
             >
               <span>Add Options</span>
               <ChevronRight className="w-4 h-4" />
@@ -345,9 +345,9 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => openSearchModal(idx)}
-                      className="bg-[#0A1628] hover:bg-slate-800 text-white font-bold text-[10px] px-2.5 py-1 rounded inline-flex items-center gap-1"
+                      className="bg-[#F5F3FF] hover:bg-[#6C47FF] text-[#6C47FF] hover:text-white font-semibold text-[11px] px-3 py-1 rounded-full inline-flex items-center gap-1 transition-colors"
                     >
-                      <Search className="w-3 h-3 text-brand-gold" /> Auto-fill Leader
+                      <Search className="w-3 h-3" /> Auto-fill Leader
                     </button>
                     {options.length > 2 && (
                       <button
@@ -418,14 +418,14 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
           <div className="pt-4 flex items-center justify-between border-t border-slate-50">
             <button
               onClick={() => setStep(1)}
-              className="bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs px-5 py-2 rounded inline-flex items-center gap-1 border"
+              className="bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs px-5 py-2.5 rounded-full inline-flex items-center gap-1 border border-slate-200"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back</span>
             </button>
             <button
               onClick={handleNextStep}
-              className="bg-[#0A1628] hover:bg-brand-gold hover:text-[#0A1628] text-white font-black text-xs px-6 py-2 rounded shadow inline-flex items-center gap-1"
+              className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-6 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.28)] inline-flex items-center gap-1"
             >
               <span>Preview Poll</span>
               <ChevronRight className="w-4 h-4" />
@@ -447,12 +447,12 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#0A1628] text-white space-y-3 shadow">
+          <div className="p-6 rounded-2xl bg-[#0E0F14] text-white space-y-3 shadow-lg">
             <div className="flex justify-between items-center text-xs font-mono">
-              <span className="bg-[#F5A623] text-black font-mono font-black border uppercase px-2 py-0.5 rounded text-[9px]">
+              <span className="bg-[#6C47FF]/25 text-[#C4B5FD] font-semibold px-3 py-0.5 rounded-full text-[10px]">
                 {category}
               </span>
-              <span>Nation: {country}</span>
+              <span className="text-slate-300">Nation: {country}</span>
             </div>
             <h3 className="font-extrabold text-lg md:text-xl">{title || "Untitled Poll Question"}</h3>
             <p className="text-xs text-slate-300">{description || "No factual description parameters offered."}</p>
@@ -481,7 +481,7 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
           <div className="pt-4 flex items-center justify-between border-t border-slate-50">
             <button
               onClick={() => setStep(2)}
-              className="bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs px-5 py-2 rounded inline-flex items-center gap-1 border"
+              className="bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs px-5 py-2.5 rounded-full inline-flex items-center gap-1 border border-slate-200"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back Adjust</span>
@@ -489,7 +489,7 @@ export const CreatePollView: React.FC<CreatePollViewProps> = ({ onNavigate }) =>
             <button
               onClick={handlePublishPoll}
               disabled={loading}
-              className="bg-[#F5A623] hover:bg-[#F5A623]/90 text-[#0A1628] font-black text-xs px-8 py-3 rounded-lg shadow-md transition transform hover:scale-[1.03] inline-flex items-center gap-1"
+              className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-8 py-3 rounded-full shadow-[0_8px_22px_rgba(108,71,255,0.3)] transition transform hover:scale-[1.02] inline-flex items-center gap-1"
             >
               <span>{loading ? "Releasing..." : "Publish Live Poll Now"}</span>
               <ChevronRight className="w-4 h-4" />

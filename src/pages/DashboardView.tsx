@@ -98,33 +98,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-left">
       
       {/* Banner card */}
-      <section className="bg-gradient-to-r from-[#031124] to-[#0D2446] rounded-2xl p-6 md:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 border border-slate-850 shadow">
-        <div className="flex items-center gap-4">
-          <img src={currentUser.avatar_url} className="w-16 h-16 rounded-full border-2 border-brand-gold bg-slate-800 object-cover" referrerPolicy="no-referrer" />
+      <section className="bg-[#0E0F14] rounded-[28px] p-7 md:p-9 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_20px_50px_rgba(15,23,42,0.14)] relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(108,71,255,0.28)_0%,transparent_65%)]"
+        />
+        <div className="flex items-center gap-4 relative z-10">
+          <img src={currentUser.avatar_url} className="w-16 h-16 rounded-full border-2 border-[#7C5CFF] bg-slate-800 object-cover" referrerPolicy="no-referrer" />
           <div className="space-y-1">
-            <span className="text-[10px] text-brand-gold uppercase tracking-widest font-mono font-black">Registered Citizen Hub</span>
-            <h1 className="text-xl md:text-2xl font-black flex items-center gap-1.5 leading-none">
+            <span className="text-xs text-[#C4B5FD] font-semibold">Registered Citizen Hub</span>
+            <h1 className="text-xl md:text-2xl font-extrabold flex items-center gap-2 leading-none">
               {currentUser.display_name}
               {currentUser.verified && (
-                <span className="text-blue-400 bg-white/10 rounded-full p-0.5 truncate text-[10px] font-bold">
-                  Verified Blue Badge
+                <span className="text-[#C4B5FD] bg-[#6C47FF]/25 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
+                  Verified
                 </span>
               )}
             </h1>
-            <p className="text-xs text-slate-350">{currentUser.email} · <span className="capitalize">{currentUser.role} Account</span></p>
+            <p className="text-xs text-slate-300">{currentUser.email} · <span className="capitalize">{currentUser.role} Account</span></p>
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2.5 relative z-10">
           <button 
             onClick={() => onNavigate("/create")}
-            className="bg-[#F5A623] hover:bg-[#F5A623]/90 text-black font-black text-xs px-5 py-2.5 rounded shadow flex items-center gap-1"
+            className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.3)] flex items-center gap-1"
           >
             <Plus className="w-4 h-4" /> Launch Poll
           </button>
           <button 
             onClick={handleLogout}
-            className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold px-4 py-2.5 rounded hover:border-red-500"
+            className="bg-white/10 hover:bg-red-500/20 text-slate-200 hover:text-red-300 border border-white/15 text-xs font-semibold px-4 py-2.5 rounded-full transition"
           >
             Sign Out
           </button>
@@ -132,8 +136,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       </section>
 
       {/* Tabs list widgets */}
-      <div className="border-b border-slate-200">
-        <nav className="flex gap-4">
+      <div className="border-b border-slate-100">
+        <nav className="flex gap-3">
           {[
             { id: "history", label: `Ballots Cast (${myVotesHistory.length})`, icon: History },
             { id: "created", label: `Drafted Polls (${myCreatedPolls.length})`, icon: Database },
@@ -145,10 +149,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`pb-3 text-xs font-bold tracking-wide border-b-2 transition flex items-center gap-1.5 relative ${
+                className={`pb-3 px-2 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 relative ${
                   active 
-                    ? "border-[#0A1628] text-[#0A1628]" 
-                    : "border-transparent text-slate-400 hover:text-slate-600"
+                    ? "border-[#6C47FF] text-[#6C47FF]"
+                    : "border-transparent text-slate-500 hover:text-[#111827]"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -203,7 +207,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       <td className="p-4 text-right">
                         <button
                           onClick={() => onNavigate(`/polls/${v.poll_id}`)}
-                          className="bg-slate-50 hover:bg-slate-100 text-[#0A1628] border font-bold text-[10px] px-2.5 py-1 rounded"
+                          className="bg-[#F5F3FF] hover:bg-[#6C47FF] text-[#6C47FF] hover:text-white font-semibold text-[11px] px-3.5 py-1 rounded-full transition"
                         >
                           Analyze Stands
                         </button>
@@ -218,7 +222,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <History className="w-8 h-8 text-slate-400 mx-auto" strokeWidth="1.5" />
               <h3 className="font-bold text-slate-700 mt-2">No ballot opinion casting recorded</h3>
               <p className="text-xs text-slate-450 mt-1">Browse active debates to make your vote count with transparency.</p>
-              <button onClick={() => onNavigate("/polls")} className="mt-4 bg-[#0A1628] text-white text-xs font-bold px-4 py-2 rounded">
+              <button onClick={() => onNavigate("/polls")} className="mt-4 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white text-xs font-semibold px-5 py-2.5 rounded-full">
                 Vote Dynamic Polls
               </button>
             </div>
@@ -240,7 +244,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <Database className="w-8 h-8 text-slate-400 mx-auto" strokeWidth="1.5" />
               <h3 className="font-bold text-slate-700 mt-2">You haven't drafted any debate directories</h3>
               <p className="text-xs text-slate-450 mt-1">Any clean, authorized citizen level account can draft referendums.</p>
-              <button onClick={() => onNavigate("/create")} className="mt-4 bg-[#0A1628] text-white text-xs font-bold px-4 py-2 rounded flex items-center gap-1 mx-auto">
+              <button onClick={() => onNavigate("/create")} className="mt-4 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white text-xs font-semibold px-5 py-2.5 rounded-full inline-flex items-center gap-1 mx-auto">
                 <Plus className="w-3.5 h-3.5" /> Create a Poll
               </button>
             </div>
