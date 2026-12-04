@@ -75,6 +75,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [devSearchTerm, setDevSearchTerm] = useState("");
   const [isMassGenerating, setIsMassGenerating] = useState(false);
   const [polSearchForOption, setPolSearchForOption] = useState("");
+  const [leaderSearchTerm, setLeaderSearchTerm] = useState("");
+  const [leaderCountryFilter, setLeaderCountryFilter] = useState("all");
+  const [leaderCountyFilter, setLeaderCountyFilter] = useState("all");
+  const [leaderSortBy, setLeaderSortBy] = useState("name-asc");
 
   // Available tabs: politicians, polls, news, comments, security, developments, parties, settings
   const [activeTab, setActiveTab] = useState<"leaders" | "pending-politicians" | "polls" | "news" | "comments" | "security" | "developments" | "parties" | "settings">("leaders");
@@ -117,6 +121,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     photo_url: "",
     title: "",
     country: "Kenya",
+    county: "",
     party: "",
     party_color: "#3b82f6",
     office: "",
@@ -595,6 +600,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       photo_url: "https://ui-avatars.com/api/?name=New+Leader&background=random&bold=true&size=128",
       title: "Representative",
       country: "Kenya",
+      county: "",
       party: "Independent",
       party_color: "#6b7280",
       office: "Parliament",
@@ -613,6 +619,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       photo_url: pol.photo_url,
       title: pol.title,
       country: pol.country,
+      county: pol.county || "",
       party: pol.party,
       party_color: pol.party_color || "#3b82f6",
       office: pol.office || "",
@@ -1031,6 +1038,25 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const pendingPolls = polls.filter(p => p.status === "scheduled");
   const publishedPolls = polls.filter(p => p.status !== "scheduled");
+  const leaderCountries = Array.from(new Set(politicians.map(p => p.country?.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const leaderCounties = Array.from(new Set(politicians.map(p => p.county?.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const visibleLeaders = politicians.filter(p => {
+    const search = leaderSearchTerm.trim().toLowerCase();
+    const matchesSearch = !search || [p.full_name, p.title, p.party, p.office, p.country, p.county].some(value => value?.toLowerCase().includes(search));
+    const matchesCountry = leaderCountryFilter === "all" || p.country?.trim() === leaderCountryFilter;
+    const matchesCounty = leaderCountyFilter === "all" || p.county?.trim() === leaderCountyFilter;
+    return matchesSearch && matchesCountry && matchesCounty;
+  }).sort((a, b) => {
+    const compare = (left?: string, right?: string) => (left || "").localeCompare(right || "", undefined, { sensitivity: "base" });
+    switch (leaderSortBy) {
+      case "name-desc": return compare(b.full_name, a.full_name);
+      case "country": return compare(a.country, b.country) || compare(a.full_name, b.full_name);
+      case "county": return compare(a.county, b.county) || compare(a.full_name, b.full_name);
+      case "title": return compare(a.title, b.title) || compare(a.full_name, b.full_name);
+      case "party": return compare(a.party, b.party) || compare(a.full_name, b.full_name);
+      default: return compare(a.full_name, b.full_name);
+    }
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-left">
@@ -1166,6 +1192,43 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   </div>
                 )}
               </div>
+
+              {!isEditingLeader && !isMassImporting && (
+                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="lg:col-span-2">
+                      <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Search politicians</label>
+                      <input type="search" value={leaderSearchTerm} onChange={e => setLeaderSearchTerm(e.target.value)} placeholder="Search name, title, party, office, country or county..." className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-xs outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Country</label>
+                      <select value={leaderCountryFilter} onChange={e => { setLeaderCountryFilter(e.target.value); setLeaderCountyFilter("all"); }} className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-xs bg-white outline-none focus:border-brand-blue">
+                        <option value="all">All countries</option>
+                        {leaderCountries.map(country => <option key={country} value={country}>{country}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">County</label>
+                      <select value={leaderCountyFilter} onChange={e => setLeaderCountyFilter(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-xs bg-white outline-none focus:border-brand-blue">
+                        <option value="all">All counties</option>
+                        {leaderCounties.filter(county => leaderCountryFilter === "all" || politicians.some(p => p.country?.trim() === leaderCountryFilter && p.county?.trim() === county)).map(county => <option key={county} value={county}>{county}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">Sort by</label>
+                      <select value={leaderSortBy} onChange={e => setLeaderSortBy(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white outline-none focus:border-brand-blue">
+                        <option value="name-asc">Name (A–Z)</option><option value="name-desc">Name (Z–A)</option><option value="country">Country</option><option value="county">County</option><option value="title">Position / Title</option><option value="party">Political party</option>
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px] font-mono text-slate-500">
+                      <span>Showing <strong className="text-slate-800">{visibleLeaders.length}</strong> of <strong className="text-slate-800">{politicians.length}</strong> leaders</span>
+                      {(leaderSearchTerm || leaderCountryFilter !== "all" || leaderCountyFilter !== "all" || leaderSortBy !== "name-asc") && <button type="button" onClick={() => { setLeaderSearchTerm(""); setLeaderCountryFilter("all"); setLeaderCountyFilter("all"); setLeaderSortBy("name-asc"); }} className="font-bold text-brand-blue hover:underline">Clear filters</button>}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {isMassImporting && (
                 <div className="bg-slate-50 border-2 border-brand-gold/60 p-6 rounded-xl space-y-6 shadow-sm animate-fadeIn text-left">
@@ -1417,6 +1480,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     </div>
 
                     <div className="space-y-1">
+                      <label className="block font-bold text-slate-700">County / Local Jurisdiction</label>
+                      <input type="text" value={leaderForm.county} onChange={e => setLeaderForm({...leaderForm, county: e.target.value})} placeholder="e.g. Kiambu, Nairobi, Mombasa" className="w-full p-2.5 border border-slate-300 rounded bg-white focus:outline-brand-blue" />
+                    </div>
+
+                    <div className="space-y-1">
                       <label className="block font-bold text-slate-700">Political Alliance / Party</label>
                       <input 
                         type="text"
@@ -1604,7 +1672,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
               {/* Grid of existing leaders */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {politicians.map((pol) => (
+                {visibleLeaders.length > 0 ? visibleLeaders.map((pol) => (
                   <article key={pol.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between">
                     <div className="p-4 space-y-3">
                       <div className="flex items-start gap-3">
@@ -1664,7 +1732,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </button>
                     </div>
                   </article>
-                ))}
+                )) : (
+                  <div className="col-span-full py-14 text-center bg-slate-50 border border-dashed border-slate-300 rounded-xl">
+                    <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-slate-600">No politicians found</p>
+                    <p className="text-xs text-slate-400 mt-1">Try another name or adjust the country and county filters.</p>
+                  </div>
+                )}
               </div>
 
             </div>
