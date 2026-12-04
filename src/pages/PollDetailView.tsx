@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from "react";
-import { Poll, PollOption, Comment, User } from "../types";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Poll, PollOption, PollVoteTimelineEntry, Comment, User } from "../types";
 import { api, getSavedUser } from "../utils/api";
 import { 
   CategoryBadge, 
@@ -51,6 +51,28 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
   const [successMsg, setSuccessMsg] = useState("");
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
+  const [voteTimeline, setVoteTimeline] = useState<PollVoteTimelineEntry[]>([]);
+  const [timelineLoading, setTimelineLoading] = useState(true);
+  const [timelineError, setTimelineError] = useState("");
+
+  const loadVoteTimeline = useCallback(async () => {
+    setTimelineLoading(true);
+    setTimelineError("");
+    try {
+      const timeline = await api.getPollVoteTimeline(pollId);
+      setVoteTimeline(timeline);
+    } catch (err) {
+      console.error("Failed to load poll vote timeline", err);
+      setVoteTimeline([]);
+      setTimelineError(err instanceof Error ? err.message : "The vote timeline could not be loaded.");
+    } finally {
+      setTimelineLoading(false);
+    }
+  }, [pollId]);
+
+  useEffect(() => {
+    void loadVoteTimeline();
+  }, [loadVoteTimeline]);
 
   // Helper to dynamically pre-render a premium social sharing banner for this poll
   // Features: deep dark gradient, wrapped poll title, and circular framed portraits of the candidates
@@ -294,6 +316,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
   const handleManualRefresh = async () => {
     setManualRefreshing(true);
     await fetchInitialDetails(false);
+    await loadVoteTimeline();
     setTimeout(() => {
       setManualRefreshing(false);
     }, 600);
@@ -327,6 +350,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         setVotedOptionIds(selectedOptions);
         setPoll(res.poll);
         setSuccessMsg("Your official ballot opinion has been recorded successfully!");
+        await loadVoteTimeline();
         
         if (!currentUser) {
           try {
@@ -425,57 +449,103 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
     (a, b) => getNumericVoteCount(b) - getNumericVoteCount(a)
   );
 
-  // Pure React dynamic SVG Line chart of vote aggregates over mock historic progression as requested!
+  // Plot timestamped ballots only; aggregate totals without vote timestamps are not estimated.
   const renderTrendChart = () => {
-    if (poll.options.length === 0) return null;
     const padding = 30;
     const width = 500;
     const height = 140;
+    const chartHeader = (
+      <div>
+        <h4 className="text-xs font-black tracking-widest text-slate-400 uppercase">CHRONOLOGICAL ENGAGEMENT</h4>
+        <p className="mt-1 text-[11px] text-slate-500">Recorded votes by day · dates shown in UTC</p>
+      </div>
+    );
 
-    // Simulate 5 data intervals of growth
-    const intervals = [0.1, 0.35, 0.6, 0.82, 1.0];
-    const votesHistory = intervals.map((multiplier, idx) => ({
-      label: `Day ${idx * 2 + 1}`,
-      val: Math.round(poll.total_votes * multiplier)
-    }));
+    if (timelineLoading) {
+      return (
+        <div className="bg-white p-4 rounded-xl border border-slate-100 space-y-3">
+          {chartHeader}
+          <p className="py-8 text-center text-xs text-slate-500">Loading recorded vote timeline…</p>
+        </div>
+      );
+    }
 
-    const maxVal = Math.max(...votesHistory.map(d => d.val), 1);
-    
-    // Map to SVG coordinates
-    const points = votesHistory.map((d, i) => {
-      const x = padding + (i / (votesHistory.length - 1)) * (width - padding * 2);
-      const y = height - padding - (d.val / maxVal) * (height - padding * 2);
-      return { x, y, label: d.label, val: d.val };
+    if (timelineError) {
+      return (
+        <div className="bg-white p-4 rounded-xl border border-slate-100 space-y-3" role="alert">
+          {chartHeader}
+          <p className="text-xs text-red-600">{timelineError}</p>
+          <button
+            type="button"
+            onClick={() => void loadVoteTimeline()}
+            className="text-xs font-semibold text-blue-700 hover:text-blue-900"
+          >
+            Retry timeline
+          </button>
+        </div>
+      );
+    }
+
+    if (voteTimeline.length === 0) {
+      return (
+        <div className="bg-white p-4 rounded-xl border border-slate-100 space-y-3">
+          {chartHeader}
+          <p className="py-6 text-center text-xs text-slate-500">
+            No timestamped votes are recorded for this poll yet. Aggregate totals are not used to estimate a timeline.
+          </p>
+        </div>
+      );
+    }
+
+    const firstTimestamp = new Date(`${voteTimeline[0].date}T00:00:00Z`).getTime();
+    const lastTimestamp = new Date(`${voteTimeline[voteTimeline.length - 1].date}T00:00:00Z`).getTime();
+    const maxVotes = Math.max(...voteTimeline.map((entry) => entry.votes), 1);
+    const points = voteTimeline.map((entry) => {
+      const timestamp = new Date(`${entry.date}T00:00:00Z`).getTime();
+      const x = firstTimestamp === lastTimestamp
+        ? width / 2
+        : padding + ((timestamp - firstTimestamp) / (lastTimestamp - firstTimestamp)) * (width - padding * 2);
+      const y = height - padding - (entry.votes / maxVotes) * (height - padding * 2);
+      return { ...entry, x, y };
     });
-
-    const pathData = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+    const pathData = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+    const labelStep = Math.max(1, Math.ceil(points.length / 5));
 
     return (
       <div className="bg-white p-4 rounded-xl border border-slate-100 space-y-3">
-        <h4 className="text-xs font-black tracking-widest text-slate-400 uppercase">CHRONOLOGICAL ENGAGEMENT</h4>
+        {chartHeader}
         <div className="w-full overflow-x-auto">
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[320px] h-36">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="w-full min-w-[320px] h-36"
+            role="img"
+            aria-label="Recorded poll votes per day"
+          >
             {/* Grid Lines */}
             <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#f1f5f9" strokeWidth="2" />
             <line x1={padding} y1={padding} x2={width - padding} y2={padding} stroke="#f8fafc" strokeWidth="1" />
             
-            {/* Stroke Trend Line */}
             <path d={pathData} fill="none" stroke="#F5A623" strokeWidth="3" strokeLinecap="round" />
 
-            {/* Interaction checkpoints */}
-            {points.map((p, i) => (
-              <g key={i} className="group cursor-help">
-                <circle cx={p.x} cy={p.y} r="5" fill="#0A1628" stroke="#F5A623" strokeWidth="2" />
-                <text x={p.x} y={p.y - 10} textAnchor="middle" className="text-[9px] fill-slate-800 font-bold font-mono">
-                  {p.val.toLocaleString()}
-                </text>
-                <text x={p.x} y={height - 10} textAnchor="middle" className="text-[9px] fill-slate-500 font-mono font-medium">
-                  {p.label}
-                </text>
+            {points.map((point, index) => (
+              <g key={point.date} className="group cursor-help">
+                <title>{`${point.date}: ${point.votes.toLocaleString()} recorded ${point.votes === 1 ? "vote" : "votes"}`}</title>
+                <circle cx={point.x} cy={point.y} r="5" fill="#0A1628" stroke="#F5A623" strokeWidth="2" />
+                {index % labelStep === 0 || index === points.length - 1 ? (
+                  <>
+                    <text x={point.x} y={point.y - 10} textAnchor="middle" className="text-[9px] fill-slate-800 font-bold font-mono">
+                      {point.votes.toLocaleString()}
+                    </text>
+                    <text x={point.x} y={height - 10} textAnchor="middle" className="text-[9px] fill-slate-500 font-mono font-medium">
+                      {new Date(`${point.date}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}
+                    </text>
+                  </>
+                ) : null}
               </g>
             ))}
           </svg>
         </div>
+        <p className="text-[10px] text-slate-400">Shows timestamped ballots only; older aggregate totals without dates are not estimated.</p>
       </div>
     );
   };

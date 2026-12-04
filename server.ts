@@ -2014,6 +2014,36 @@ app.get("/api/polls/:id", (req, res) => {
   res.json(poll);
 });
 
+// Return daily counts only; individual voter details are never exposed.
+app.get("/api/polls/:id/vote-timeline", (req, res) => {
+  const pollId = parseInt(req.params.id, 10);
+  if (!Number.isInteger(pollId) || pollId <= 0) {
+    return res.status(400).json({ error: "Invalid poll ID." });
+  }
+
+  if (!DB.polls.some(poll => poll.id === pollId)) {
+    return res.status(404).json({ error: "Poll not found." });
+  }
+
+  const votesByDate = new Map<string, number>();
+  for (const vote of DB.votes) {
+    if (vote.poll_id !== pollId) continue;
+
+    const timestamp = new Date(vote.voted_at);
+    if (Number.isNaN(timestamp.getTime())) {
+      console.warn(`[Vote Timeline] Ignoring vote ${vote.id} with an invalid timestamp.`);
+      continue;
+    }
+
+    const date = timestamp.toISOString().slice(0, 10);
+    votesByDate.set(date, (votesByDate.get(date) || 0) + 1);
+  }
+
+  const timeline = Array.from(votesByDate, ([date, votes]) => ({ date, votes }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  res.json(timeline);
+});
+
 // GET device metrics for a single poll (Mobile vs. Desktop vs. Tablet)
 app.get("/api/polls/:id/device-metrics", (req, res) => {
   const pollId = parseInt(req.params.id);
