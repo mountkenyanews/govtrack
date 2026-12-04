@@ -68,6 +68,16 @@ export default function App() {
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
+  useEffect(() => {
+    const previousOverflowX = document.documentElement.style.overflowX;
+    if (currentPath === "/admin") {
+      document.documentElement.style.overflowX = "clip";
+    }
+    return () => {
+      document.documentElement.style.overflowX = previousOverflowX;
+    };
+  }, [currentPath]);
+
   // Simple and powerful router parsing inside App component
   const renderCurrentView = () => {
     const currentUser = getSavedUser();
@@ -155,16 +165,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between font-sans bg-white text-[#111827]">
-      {currentPath !== "/" && (
+      {currentPath !== "/" && currentPath !== "/admin" && (
         <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
       )}
       
       {/* Dynamic Content Body Area */}
-      <main className="app-page-background flex-1">
+      <main className={`app-page-background flex-1 ${currentPath === "/admin" ? "overflow-x-hidden" : ""}`}>
         {renderCurrentView()}
       </main>
 
-      <Footer onNavigate={handleNavigate} />
+      {currentPath !== "/admin" && <Footer onNavigate={handleNavigate} />}
 
       {/* Floating Cookies & Privacy Consent Banner */}
       {showConsent && (

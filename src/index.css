@@ -86,20 +86,17 @@ body {
   }
 
   .landing-hero-image {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
-    height: auto;
-    object-fit: contain;
-    object-position: center bottom;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
   }
 
   .landing-hero-shade {
-    inset: 0 0 24svh;
+    inset: 0;
     width: 100%;
-    background: linear-gradient(180deg, rgba(4, 29, 112, 0.14), transparent);
+    background: linear-gradient(180deg, rgba(4, 29, 112, 0.34), rgba(4, 29, 112, 0.12) 60%, rgba(4, 29, 112, 0.08));
   }
 
   .landing-hero-content {
@@ -108,7 +105,7 @@ body {
     min-height: 100svh;
     align-items: flex-start;
     padding-top: max(8rem, 20svh);
-    padding-bottom: 15rem;
+    padding-bottom: 6rem;
   }
 
   .landing-hero-copy {
