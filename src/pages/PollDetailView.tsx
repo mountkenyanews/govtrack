@@ -34,6 +34,89 @@ interface PollDetailViewProps {
   onNavigate: (path: string) => void;
 }
 
+const getUtcDate = (value?: string): string | null => {
+  if (!value) return null;
+  const timestamp = new Date(value);
+  return Number.isNaN(timestamp.getTime()) ? null : timestamp.toISOString().slice(0, 10);
+};
+
+const allocateVotesRandomly = (total: number, days: number, seed: number): number[] => {
+  if (days === 0 || total <= 0) return Array.from({ length: days }, () => 0);
+
+  let state = seed >>> 0 || 0x9e3779b9;
+  const random = () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 0x100000000;
+  };
+  const weights = Array.from({ length: days }, () => -Math.log(Math.max(random(), Number.EPSILON)));
+  const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
+  const shares = weights.map((weight) => (total * weight) / weightTotal);
+  const allocated = shares.map(Math.floor);
+  const remainderOrder = shares
+    .map((share, index) => ({ index, fraction: share - allocated[index] }))
+    .sort((a, b) => b.fraction - a.fraction);
+  const remainder = total - allocated.reduce((sum, value) => sum + value, 0);
+
+  for (let index = 0; index < remainder; index++) {
+    allocated[remainderOrder[index % remainderOrder.length].index] += 1;
+  }
+
+  return allocated;
+};
+
+const buildEngagementTimeline = (poll: Poll, recordedTimeline: PollVoteTimelineEntry[]) => {
+  const recordedByDate = new Map<string, number>();
+  recordedTimeline.forEach(({ date, votes }) => {
+    const utcDate = getUtcDate(date);
+    if (utcDate) recordedByDate.set(utcDate, (recordedByDate.get(utcDate) || 0) + votes);
+  });
+
+  const recordedDates = Array.from(recordedByDate.keys()).sort();
+  const today = new Date().toISOString().slice(0, 10);
+  const pollStart = getUtcDate(poll.created_at);
+  const startDate = [pollStart, recordedDates[0]].filter((date): date is string => Boolean(date)).sort()[0] || today;
+  const closeDate = getUtcDate(poll.closes_at);
+  const activePeriodEnd = closeDate && closeDate < today ? closeDate : today;
+  const endDate = [activePeriodEnd, recordedDates[recordedDates.length - 1]]
+    .filter((date): date is string => Boolean(date))
+    .sort()
+    .pop() || today;
+  const finalDate = endDate < startDate ? startDate : endDate;
+  const days: string[] = [];
+
+  for (
+    let date = new Date(`${startDate}T00:00:00Z`);
+    date.getTime() <= new Date(`${finalDate}T00:00:00Z`).getTime();
+    date.setUTCDate(date.getUTCDate() + 1)
+  ) {
+    days.push(date.toISOString().slice(0, 10));
+  }
+
+  const recordedVotes = Array.from(recordedByDate.values()).reduce((sum, value) => sum + value, 0);
+  const parsedTotal = Number(String(poll.total_votes ?? 0).replace(/,/g, "").trim());
+  const totalVotes = Number.isFinite(parsedTotal) ? Math.max(0, Math.floor(parsedTotal)) : 0;
+  const adminVotes = Math.max(0, totalVotes - recordedVotes);
+
+  // Seed with poll identity and creation date so the random allocation stays stable on refresh.
+  let seed = poll.id | 0;
+  for (const character of `${poll.id}:${pollStart || today}`) {
+    seed = Math.imul(seed ^ character.charCodeAt(0), 16777619);
+  }
+
+  const allocation = allocateVotesRandomly(adminVotes, days.length, seed);
+  return {
+    entries: days.map((date, index) => ({
+      date,
+      votes: (recordedByDate.get(date) || 0) + allocation[index],
+    })),
+    recordedVotes,
+    adminVotes,
+    totalVotes,
+  };
+};
+
 export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNavigate }) => {
   const [loading, setLoading] = useState(true);
   const [poll, setPoll] = useState<Poll | null>(null);
@@ -454,10 +537,11 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
     const padding = 30;
     const width = 500;
     const height = 140;
+    const timeline = buildEngagementTimeline(poll, voteTimeline);
     const chartHeader = (
       <div>
         <h4 className="text-xs font-black tracking-widest text-slate-400 uppercase">CHRONOLOGICAL ENGAGEMENT</h4>
-        <p className="mt-1 text-[11px] text-slate-500">Recorded votes by day · dates shown in UTC</p>
+        <p className="mt-1 text-[11px] text-slate-500">Daily vote totals · dates shown in UTC</p>
       </div>
     );
 
@@ -486,21 +570,19 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
       );
     }
 
-    if (voteTimeline.length === 0) {
+    if (timeline.entries.length === 0 || timeline.totalVotes === 0) {
       return (
         <div className="bg-white p-4 rounded-xl border border-slate-100 space-y-3">
           {chartHeader}
-          <p className="py-6 text-center text-xs text-slate-500">
-            No timestamped votes are recorded for this poll yet. Aggregate totals are not used to estimate a timeline.
-          </p>
+          <p className="py-6 text-center text-xs text-slate-500">No votes have been recorded for this poll yet.</p>
         </div>
       );
     }
 
-    const firstTimestamp = new Date(`${voteTimeline[0].date}T00:00:00Z`).getTime();
-    const lastTimestamp = new Date(`${voteTimeline[voteTimeline.length - 1].date}T00:00:00Z`).getTime();
-    const maxVotes = Math.max(...voteTimeline.map((entry) => entry.votes), 1);
-    const points = voteTimeline.map((entry) => {
+    const firstTimestamp = new Date(`${timeline.entries[0].date}T00:00:00Z`).getTime();
+    const lastTimestamp = new Date(`${timeline.entries[timeline.entries.length - 1].date}T00:00:00Z`).getTime();
+    const maxVotes = Math.max(...timeline.entries.map((entry) => entry.votes), 1);
+    const points = timeline.entries.map((entry) => {
       const timestamp = new Date(`${entry.date}T00:00:00Z`).getTime();
       const x = firstTimestamp === lastTimestamp
         ? width / 2
@@ -545,7 +627,11 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
             ))}
           </svg>
         </div>
-        <p className="text-[10px] text-slate-400">Shows timestamped ballots only; older aggregate totals without dates are not estimated.</p>
+        <p className="text-[10px] text-slate-400">
+          {timeline.adminVotes > 0
+            ? `${timeline.adminVotes.toLocaleString()} admin-entered votes are randomly allocated across the poll period; recorded votes remain on their actual dates.`
+            : `${timeline.recordedVotes.toLocaleString()} timestamped votes are shown on their actual dates.`}
+        </p>
       </div>
     );
   };
