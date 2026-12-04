@@ -61,6 +61,11 @@ export interface Vote {
   device_type: string;
 }
 
+export interface PollVoteTimelineEntry {
+  date: string;
+  votes: number;
+}
+
 export interface Politician {
   id: number;
   full_name: string;

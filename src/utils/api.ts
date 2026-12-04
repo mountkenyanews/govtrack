@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { User, Poll, Politician, Comment, NewsItem, PlatformStats, AppNotification, Party } from "../types";
+import { User, Poll, PollVoteTimelineEntry, Politician, Comment, NewsItem, PlatformStats, AppNotification, Party } from "../types";
 
 const API_BASE = ""; // Relative paths fit our setup perfectly!
 
@@ -124,6 +124,10 @@ export const api = {
 
   async getPoll(id: number): Promise<Poll> {
     return apiFetch(`/api/polls/${id}`);
+  },
+
+  async getPollVoteTimeline(pollId: number): Promise<PollVoteTimelineEntry[]> {
+    return apiFetch(`/api/polls/${pollId}/vote-timeline`);
   },
 
   async getUserVotedState(pollId: number, userId?: number): Promise<{ voted: boolean; option_ids?: number[] }> {
