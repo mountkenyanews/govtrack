@@ -405,15 +405,25 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
   const isClosed = poll.status === "closed" || (poll.closes_at && new Date(poll.closes_at).getTime() < Date.now());
   const showResultsDirectly = voted || isClosed;
 
-  // Find leader
+  // Normalize vote totals before comparing them. Some stored/imported poll data
+  // can arrive as formatted strings (for example, "1,333"), which makes direct
+  // subtraction return NaN and silently preserves the original candidate order.
+  const getNumericVoteCount = (option: PollOption): number => {
+    const parsed = Number(String(option.vote_count ?? 0).replace(/,/g, "").trim());
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  // Find leader using the same normalized numeric totals as the standings.
   let leaderOption: PollOption | null = null;
-  if (poll.total_votes > 0) {
-    leaderOption = poll.options.reduce((prev, curr) => (curr.vote_count > prev.vote_count ? curr : prev));
+  if (poll.total_votes > 0 && poll.options.length > 0) {
+    leaderOption = [...poll.options].sort((a, b) => getNumericVoteCount(b) - getNumericVoteCount(a))[0];
   }
 
-  // Keep the live standings ranked by vote count: highest first, lowest last.
-  // Recomputed on every render so candidates move automatically after refreshed vote totals.
-  const rankedOptions = [...poll.options].sort((a, b) => b.vote_count - a.vote_count);
+  // Always show the highest vote total first and the lowest last.
+  // The copy avoids mutating the original options used by the voting form.
+  const rankedOptions = [...poll.options].sort(
+    (a, b) => getNumericVoteCount(b) - getNumericVoteCount(a)
+  );
 
   // Pure React dynamic SVG Line chart of vote aggregates over mock historic progression as requested!
   const renderTrendChart = () => {
