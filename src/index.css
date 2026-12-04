@@ -26,6 +26,54 @@ body {
     radial-gradient(ellipse at 88% 18%, rgba(139, 92, 246, 0.04), transparent 34%);
 }
 
+.landing-hero {
+  aspect-ratio: 16 / 9;
+}
+
+.landing-hero-copy {
+  width: min(42%, 38rem);
+}
+
+@media (max-width: 767px) {
+  .landing-hero {
+    aspect-ratio: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    background-color: #0738c5;
+    background-image: linear-gradient(155deg, #0647df 0%, #0738c5 48%, #061d72 100%);
+  }
+
+  .landing-hero-image {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  .landing-hero-shade {
+    inset: 0 0 24svh;
+    width: 100%;
+    background: linear-gradient(180deg, rgba(4, 29, 112, 0.14), transparent);
+  }
+
+  .landing-hero-content {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    align-items: flex-start;
+    padding-top: max(8rem, 20svh);
+    padding-bottom: 15rem;
+  }
+
+  .landing-hero-copy {
+    width: min(88%, 30rem);
+  }
+}
+
 [class~="bg-[#0E0F14]"] {
   background-image: linear-gradient(115deg, #0e0f14 0%, #17152a 58%, #241b43 100%);
 }

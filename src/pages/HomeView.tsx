@@ -25,7 +25,9 @@ import {
   Star,
   CheckCircle2,
   Building2,
-  Clock
+  Clock,
+  Menu,
+  X
 } from "lucide-react";
 
 interface HomeViewProps {
@@ -68,6 +70,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
 
   const [selectedMissionId, setSelectedMissionId] = useState<string>("polls");
   const [voiceIndex, setVoiceIndex] = useState<number>(0);
+  const [isHeroMenuOpen, setIsHeroMenuOpen] = useState(false);
   const featuresTrackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -233,15 +236,6 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
     container.scrollBy({ left: offset, behavior: "smooth" });
   };
 
-  const scrollToShowcase = () => {
-    const el = document.getElementById("live-showcase");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    } else {
-      onNavigate("/polls");
-    }
-  };
-
   const cycleVoice = (delta: number) => {
     setVoiceIndex((prev) => (prev + delta + civicVoices.length) % civicVoices.length);
   };
@@ -273,129 +267,99 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       />
 
       {/* SECTION 1: HERO */}
-      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-14 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
-          {/* Left Column */}
-          <div className="lg:col-span-6 space-y-6">
-            {/* Country Flags Row */}
+      <section className="landing-hero relative isolate w-full overflow-hidden bg-[#0738C5] text-white">
+        <img
+          src="/images/herosection.png"
+          alt=""
+          aria-hidden="true"
+          className="landing-hero-image absolute inset-0 h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="landing-hero-shade absolute inset-y-0 left-0 w-[65%] bg-gradient-to-r from-[#041D70]/55 via-[#041D70]/20 to-transparent"
+        />
+
+        <header className="absolute inset-x-0 top-0 z-20">
+          <div className="flex h-16 items-center justify-between px-5 sm:px-8 lg:h-20 lg:px-14">
             <button
-              onClick={() => onNavigate("/polls")}
-              className="inline-flex items-center gap-2.5 text-xs font-medium text-slate-600 hover:text-[#6C47FF] transition-colors"
+              onClick={() => onNavigate("/")}
+              className="shrink-0 text-left text-lg font-bold tracking-tight text-white sm:text-xl"
             >
-              <span>Tracked in</span>
-              <span className="inline-flex items-center gap-1 text-sm" aria-label="Tracked nations">
-                <span>🇰🇪</span>
-                <span>🇺🇸</span>
-                <span>🇬🇧</span>
-                <span>🇿🇦</span>
-              </span>
-              <span className="text-slate-400">+ {stats.countriesCount} nations</span>
+              GovTrack
             </button>
 
-            {/* Hero Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight leading-[1.08] text-[#111827]">
-              Reshaping{" "}
-              <span className="block">
-                <span className="text-[#7C5CFF]">democratic</span> accountability
-              </span>
-            </h1>
+            <nav className="hidden items-center gap-7 md:flex lg:gap-10">
+              {[
+                { label: "Home", path: "/" },
+                { label: "Polls", path: "/polls" },
+                { label: "Elections", path: "/elections" },
+                { label: "Politicians", path: "/politicians" }
+              ].map((item) => (
+                <button
+                  key={item.path}
+                  onClick={() => onNavigate(item.path)}
+                  className="text-sm font-medium text-white transition-opacity hover:opacity-75"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
 
-            {/* Thin Arrow + Subtitle */}
-            <div className="flex items-start gap-3 max-w-md pt-1">
-              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Non-partisan, real-time polling on elections, public policy, and leadership approval — empowering citizens with transparent metrics worldwide.
-              </p>
-            </div>
-
-            {/* Primary CTA + Overlapping Leader Avatars */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex items-center gap-3 sm:gap-5">
               <button
-                onClick={() => onNavigate("/polls")}
-                className="inline-flex items-center gap-2 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs sm:text-sm px-6 py-3 rounded-full shadow-[0_8px_24px_rgba(108,71,255,0.3)] transition-all hover:scale-[1.02]"
+                onClick={() => onNavigate("/login")}
+                className="text-sm font-medium text-white transition-opacity hover:opacity-75"
               >
-                <span>Vote Live Now</span>
-                <ArrowRight className="w-4 h-4" />
+                Sign In
               </button>
-
               <button
-                onClick={() => onNavigate("/politicians")}
-                className="flex items-center -space-x-2.5 group"
-                title="Explore Tracked Political Leaders"
+                onClick={() => setIsHeroMenuOpen((open) => !open)}
+                aria-label={isHeroMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isHeroMenuOpen}
+                className="flex h-10 w-10 items-center justify-center text-white"
               >
-                {heroLeaderAvatars.length > 0 ? (
-                  heroLeaderAvatars.map((pol) => (
-                    <img
-                      key={pol.id}
-                      src={getPerfectPoliticianImage(pol.full_name, pol.photo_url)}
-                      alt={pol.full_name}
-                      referrerPolicy="no-referrer"
-                      className="w-9 h-9 rounded-full object-cover ring-2 ring-white bg-slate-100 transition-transform group-hover:scale-105"
-                    />
-                  ))
-                ) : (
-                  ["WR", "RO", "KM", "SK"].map((initials) => (
-                    <span
-                      key={initials}
-                      className="w-9 h-9 rounded-full bg-[#F3EFFF] text-[#6C47FF] text-[10px] font-bold flex items-center justify-center ring-2 ring-white"
-                    >
-                      {initials}
-                    </span>
-                  ))
-                )}
-                <span className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center ring-2 ring-white group-hover:bg-[#F3EFFF] group-hover:text-[#6C47FF] transition-colors">
-                  +
-                </span>
-              </button>
-            </div>
-
-            {/* Bottom Waveform Pill + Circular Gradient Button */}
-            <div className="flex items-center gap-5 pt-5">
-              <button
-                onClick={() => onNavigate("/results")}
-                className="bg-white border border-slate-200/90 rounded-full pl-2 pr-4 py-1.5 shadow-[0_6px_22px_rgba(15,23,42,0.06)] flex items-center gap-3 hover:border-[#7C5CFF]/40 transition-colors"
-                title="View Live Polling Telemetry"
-              >
-                <span className="w-7 h-7 rounded-full bg-[#111827] text-white flex items-center justify-center relative shrink-0">
-                  <Activity className="w-3.5 h-3.5 text-[#A78BFA]" />
-                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
-                </span>
-                <span className="flex items-center gap-[3px] h-5" aria-hidden="true">
-                  {[45, 80, 55, 100, 65, 90, 40, 85, 60, 95, 50, 75].map((h, idx) => (
-                    <span
-                      key={idx}
-                      className="w-[2.5px] rounded-full bg-gradient-to-t from-[#6C47FF] to-[#A78BFA] animate-eq-bar"
-                      style={{
-                        height: `${Math.max(28, h)}%`,
-                        animationDelay: `${idx * 0.1}s`
-                      }}
-                    />
-                  ))}
-                </span>
-                <span className="text-[11px] font-bold font-mono text-slate-700">
-                  {stats.totalVotes.toLocaleString()} votes
-                </span>
-              </button>
-
-              <button
-                onClick={scrollToShowcase}
-                aria-label="Jump to live poll showcase"
-                className="w-14 h-14 rounded-full bg-gradient-to-br from-[#6C47FF] via-[#7C5CFF] to-[#9D7BFF] p-2.5 shadow-[0_10px_28px_rgba(108,71,255,0.35)] hover:scale-105 transition-transform flex items-center justify-center"
-              >
-                <span className="w-full h-full rounded-full bg-white flex items-center justify-center text-[#111827]">
-                  <ArrowUpRight className="w-4 h-4" />
-                </span>
+                {isHeroMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
               </button>
             </div>
           </div>
 
-          {/* Right Column: Hand Holding Smartphone Visual */}
-          <div className="lg:col-span-6 flex justify-center lg:justify-end relative">
-            <img
-              src="/images/hero-hand-phone.jpg"
-              alt="GovTrack mobile app displaying civic polling categories"
-              className="w-full max-w-[460px] object-contain mix-blend-multiply select-none"
-            />
+          {isHeroMenuOpen && (
+            <nav className="absolute right-5 top-full min-w-44 rounded-xl bg-[#06277F]/95 p-2 shadow-lg backdrop-blur-sm sm:right-8">
+              {[
+                { label: "Home", path: "/" },
+                { label: "Polls", path: "/polls" },
+                { label: "Elections", path: "/elections" },
+                { label: "Politicians", path: "/politicians" }
+              ].map((item) => (
+                <button
+                  key={item.path}
+                  onClick={() => {
+                    setIsHeroMenuOpen(false);
+                    onNavigate(item.path);
+                  }}
+                  className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          )}
+        </header>
+
+        <div className="landing-hero-content relative z-10 flex h-full items-center px-6 pt-12 sm:px-10 lg:px-16">
+          <div className="landing-hero-copy max-w-xl">
+            <h1 className="text-3xl leading-none font-bold tracking-[0.035em] sm:text-5xl sm:tracking-[0.06em] lg:text-6xl">
+              GOVTRACK
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/95 sm:mt-5 sm:text-base lg:text-lg">
+              Track the pulse of democracy with real-time polls, election tracking, and public policy insights.
+            </p>
+            <button
+              onClick={() => onNavigate("/polls")}
+              className="mt-5 rounded-full border border-white/90 px-6 py-2 text-xs font-semibold tracking-[0.12em] text-white transition-colors hover:bg-white hover:text-[#0738C5] sm:mt-7 sm:px-7 sm:py-2.5"
+            >
+              VOTE LIVE
+            </button>
           </div>
         </div>
       </section>

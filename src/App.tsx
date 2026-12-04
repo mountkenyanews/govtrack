@@ -155,7 +155,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between font-sans bg-white text-[#111827]">
-      <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
+      {currentPath !== "/" && (
+        <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
+      )}
       
       {/* Dynamic Content Body Area */}
       <main className="app-page-background flex-1">
