@@ -67,6 +67,7 @@ export interface Politician {
   photo_url: string;
   title: string;
   country: string;
+  county?: string;
   party: string;
   party_color?: string;
   office: string;
