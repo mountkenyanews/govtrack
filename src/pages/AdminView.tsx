@@ -32,7 +32,12 @@ import {
   FileText,
   Wand2,
   Loader2,
-  Upload
+  Upload,
+  LayoutDashboard,
+  Search,
+  Settings,
+  ClipboardList,
+  Landmark
 } from "lucide-react";
 
 import { PosterGenerator } from "../components/PosterGenerator";
@@ -52,6 +57,28 @@ interface AdminLogs {
 interface AdminViewProps {
   onNavigate: (path: string) => void;
   currentUser: User | null;
+}
+
+type AdminTab =
+  | "overview"
+  | "leaders"
+  | "pending-politicians"
+  | "polls"
+  | "news"
+  | "comments"
+  | "security"
+  | "developments"
+  | "parties"
+  | "settings";
+
+interface AdminNavGroup {
+  label: string;
+  items: Array<{
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    count: number;
+  }>;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({ 
@@ -79,9 +106,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [leaderCountryFilter, setLeaderCountryFilter] = useState("all");
   const [leaderCountyFilter, setLeaderCountyFilter] = useState("all");
   const [leaderSortBy, setLeaderSortBy] = useState("name-asc");
+  const [adminNavSearch, setAdminNavSearch] = useState("");
+  const [overviewSort, setOverviewSort] = useState<"all" | "polls" | "name">("all");
 
-  // Available tabs: politicians, polls, news, comments, security, developments, parties, settings
-  const [activeTab, setActiveTab] = useState<"leaders" | "pending-politicians" | "polls" | "news" | "comments" | "security" | "developments" | "parties" | "settings">("leaders");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   
   // Platform Settings State
   const [heroImageUrlInput, setHeroImageUrlInput] = useState("https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/General_Assembly_Hall.jpg/1280px-General_Assembly_Hall.jpg");
@@ -1074,32 +1102,241 @@ export const AdminView: React.FC<AdminViewProps> = ({
       default: return compare(a.full_name, b.full_name);
     }
   });
+  const activePollCount = polls.filter(p => p.status === "active").length;
+  const draftPollCount = polls.filter(p => p.status === "draft").length;
+  const closedPollCount = polls.filter(p => p.status === "closed").length;
+  const pendingApprovalCount = pendingPolls.length + pendingPoliticianCount + pendingDevelopments.length;
+  const rankedLeaders = [...politicians].sort(
+    (a, b) => (b.approval_rating || 0) - (a.approval_rating || 0)
+  );
+  const maxPollAppearances = Math.max(...politicians.map(politician => politician.total_poll_appearances || 0), 1);
+  const overviewLeaders = overviewSort === "all"
+    ? rankedLeaders
+    : [...politicians].sort((a, b) => {
+      if (overviewSort === "polls") return (b.total_poll_appearances || 0) - (a.total_poll_appearances || 0);
+      if (overviewSort === "name") return a.full_name.localeCompare(b.full_name);
+      return (b.approval_rating || 0) - (a.approval_rating || 0);
+    });
+  const pollStatusSlices = [
+    { label: "Active", value: activePollCount, color: "#08B77A" },
+    { label: "Scheduled", value: pendingPolls.length, color: "#F6532D" },
+    { label: "Closed", value: closedPollCount, color: "#F5A623" },
+    { label: "Draft", value: draftPollCount, color: "#2F6FED" }
+  ];
+  let pollStatusOffset = 0;
+  const pollStatusGradient = polls.length > 0
+    ? `conic-gradient(${pollStatusSlices.map(slice => {
+      const start = pollStatusOffset;
+      pollStatusOffset += (slice.value / polls.length) * 100;
+      return `${slice.color} ${start}% ${pollStatusOffset}%`;
+    }).join(", ")})`
+    : "conic-gradient(#E5E7EB 0% 100%)";
+  const adminNavGroups: AdminNavGroup[] = [
+    {
+      label: "Analytics",
+      items: [
+        { id: "overview", label: "Overview", icon: LayoutDashboard, count: 0 },
+        { id: "leaders", label: "Leader directory", icon: Users, count: politicians.length },
+        { id: "pending-politicians", label: "Review queue", icon: UserPlus, count: pendingPoliticianCount },
+        { id: "parties", label: "Party registry", icon: Landmark, count: parties.length }
+      ]
+    },
+    {
+      label: "Polls",
+      items: [
+        { id: "polls", label: "Poll management", icon: ClipboardList, count: polls.length },
+        { id: "developments", label: "Development reviews", icon: BookOpen, count: pendingDevelopments.length }
+      ]
+    },
+    {
+      label: "Others",
+      items: [
+        { id: "news", label: "News & policy", icon: Newspaper, count: newsItems.length },
+        { id: "comments", label: "Comment moderation", icon: MessageSquare, count: comments.length },
+        { id: "settings", label: "Platform settings", icon: Settings, count: 0 },
+        { id: "security", label: "Security & audit", icon: Shield, count: logs.length }
+      ]
+    }
+  ];
+  const normalizedNavSearch = adminNavSearch.trim().toLowerCase();
+  const visibleNavGroups = adminNavGroups
+    .map(group => ({
+      ...group,
+      items: group.items.filter(item => item.label.toLowerCase().includes(normalizedNavSearch))
+    }))
+    .filter(group => group.items.length > 0);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-left">
-      
-      {/* Admin header */}
-      <section className="bg-[#0E0F14] text-slate-50 p-7 rounded-[28px] shadow-[0_20px_50px_rgba(15,23,42,0.14)] flex flex-wrap items-center justify-between gap-4 relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(108,71,255,0.28)_0%,transparent_65%)]"
-        />
-        <div className="space-y-1.5 relative z-10">
-          <div className="inline-flex items-center gap-1.5 bg-[#6C47FF]/25 border border-[#7C5CFF]/40 text-[#C4B5FD] font-semibold text-[11px] px-3 py-1 rounded-full">
-            <Lock className="w-3 h-3 text-[#C4B5FD]" /> Portal Oversight Console
-          </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold leading-tight tracking-tight">GovTrack Central Admin</h1>
-          <p className="text-xs text-slate-300">
-            Securely feed profiles, modify charts/ballots, edit debate feeds, override vote ratios, and moderate citizen comment dialogues.
-          </p>
+    <div className="min-h-full overflow-x-clip bg-[#F7F8F9] text-left lg:flex">
+      <aside className="border-b border-[#E6E9EC] bg-[#F7F8F9] lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 lg:block lg:px-5 lg:py-6">
+          <button
+            onClick={() => onNavigate("/")}
+            className="text-left"
+          >
+            <span className="block text-lg font-extrabold tracking-tight text-[#111827]">GovTrack</span>
+            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-[#72777D]">
+              Voice & accountability
+            </span>
+          </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-[#4B5563] ring-1 ring-[#E5E7EB] lg:mt-4">
+            <Lock className="h-3 w-3" />
+            Admin
+          </span>
         </div>
-        <button 
-          onClick={loadAdminMetrics}
-          className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold px-5 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.3)] text-xs flex items-center gap-1.5 transition relative z-10"
-        >
-          <RefreshCw className="w-4 h-4" /> Synchronize DB
-        </button>
-      </section>
+
+        <div className="px-4 pb-4 lg:px-3">
+          <label className="relative block">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={adminNavSearch}
+              onChange={(event) => setAdminNavSearch(event.target.value)}
+              placeholder="Find a section"
+              className="w-full rounded-md border border-[#DDE1E5] bg-white py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-[#2563EB]"
+            />
+          </label>
+        </div>
+
+        <nav aria-label="Admin sections" className="flex gap-2 overflow-x-auto px-3 pb-3 lg:block lg:space-y-6 lg:overflow-visible lg:px-3">
+          {visibleNavGroups.length > 0 ? visibleNavGroups.map(group => (
+            <div key={group.label} className="min-w-max lg:min-w-0">
+              <p className="hidden px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7D838A] lg:block">
+                {group.label}
+              </p>
+              <div className="flex gap-1 lg:block lg:space-y-1">
+                {group.items.map(item => {
+                  const Icon = item.icon;
+                  const selected = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={selected ? "page" : undefined}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setIsEditingLeader(false);
+                        setIsMassImporting(false);
+                        setIsEditingPoll(false);
+                        setIsEditingNews(false);
+                        setIsEditingParty(false);
+                      }}
+                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-xs font-medium transition-colors ${
+                        selected
+                          ? "bg-[#DCEBFF] text-[#1558B0]"
+                          : "text-[#555B62] hover:bg-white hover:text-[#111827]"
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${selected ? "text-[#1558B0]" : "text-[#80868D]"}`} />
+                      <span className="flex-1">{item.label}</span>
+                      {item.count > 0 && (
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${selected ? "bg-white text-[#1558B0]" : "bg-white text-slate-500"}`}>
+                          {item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )) : (
+            <p className="px-3 py-4 text-xs text-slate-400">No matching sections.</p>
+          )}
+        </nav>
+
+        <div className="hidden border-t border-slate-100 px-5 py-4 text-[11px] text-slate-400 lg:block">
+          GovTrack administration
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-6">
+      <div className="mx-auto max-w-[1500px] space-y-4">
+
+      {activeTab === "overview" ? (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2.35fr)_minmax(230px,1fr)]">
+          <section className="relative flex h-[180px] min-w-0 items-center overflow-hidden rounded-xl bg-[#0645C0] px-5 py-4 text-white sm:px-7">
+            <img
+              src="/images/herosection.png"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-[center_45%]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#062F8D]/85 via-[#063FAD]/55 to-transparent" />
+            <div className="relative z-10 max-w-[62%]">
+              <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-[27px]">GovTrack</h1>
+              <p className="mt-1 max-w-md text-[10px] leading-relaxed text-white/90 sm:text-[11px]">
+                Track the pulse of democracy with real-time polls, election tracking, and public policy insights.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("polls")}
+                  className="rounded-md border border-white/80 bg-[#1558D6] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[#0D49BD]"
+                >
+                  View polls
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("leaders")}
+                  className="text-[10px] font-medium text-white transition hover:text-white/75"
+                >
+                  Explore leaders <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="flex h-[180px] min-w-0 flex-col rounded-xl border border-[#E0E4E8] bg-white p-3.5">
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="text-[11px] font-semibold text-[#17191C]">Poll status</h2>
+                <p className="mt-0.5 text-[9px] text-[#747A80]">Current status across {polls.length} polls</p>
+              </div>
+              <button
+                type="button"
+                onClick={loadAdminMetrics}
+                aria-label="Refresh dashboard data"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-[#8A9096] transition hover:bg-[#F2F4F6]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="mt-2 flex min-h-0 flex-1 items-center justify-between gap-2">
+              <div
+                className="h-[112px] w-[112px] shrink-0 rounded-full"
+                role="img"
+                aria-label={`Poll status: ${activePollCount} active, ${pendingPolls.length} scheduled, ${closedPollCount} closed, ${draftPollCount} draft`}
+                style={{ background: pollStatusGradient }}
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                {pollStatusSlices.map(slice => (
+                  <div key={slice.label} className="flex items-center justify-between gap-1.5 text-[9px]">
+                    <span className="flex min-w-0 items-center gap-1.5 truncate text-[#62686E]">
+                      <span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: slice.color }} />
+                      {slice.label}
+                    </span>
+                    <span className="font-medium tabular-nums text-[#353A40]">{slice.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E0E4E8] bg-white px-5 py-4">
+          <div>
+            <h1 className="text-lg font-semibold text-[#17191C]">GovTrack Admin</h1>
+            <p className="mt-1 text-[11px] text-[#747A80]">Manage polls, public leaders, and platform activity.</p>
+          </div>
+          <button
+            type="button"
+            onClick={loadAdminMetrics}
+            className="flex items-center gap-2 rounded-md border border-[#DDE1E5] px-3 py-2 text-[10px] font-semibold text-[#4B5563] transition hover:bg-[#F4F6F8]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh data
+          </button>
+        </section>
+      )}
 
       {successMsg && (
         <div className="bg-emerald-50 text-emerald-850 p-3.5 text-xs font-bold rounded-lg border border-emerald-150 animate-fadeIn">
@@ -1113,60 +1350,27 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       )}
 
-      {/* Grid of central admin oversight counts */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      {activeTab !== "overview" && (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
         {[
-          { label: "Leaders Monitored", value: politicians.length, icon: Users, color: "text-blue-500" },
-          { label: "Debate Polls Active", value: polls.length, icon: BarChart2, color: "text-purple-500" },
-          { label: "Policy Feeds Fed", value: newsItems.length, icon: Newspaper, color: "text-emerald-500" },
-          { label: "Total Platform Comments", value: comments.length, icon: MessageSquare, color: "text-amber-500" },
-          { label: "Pending Approvals", value: pendingPolls.length, icon: Clock, color: "text-red-500" }
+          { label: "Politicians", value: politicians.length, icon: Users, color: "text-blue-500" },
+          { label: "Active Polls", value: activePollCount, icon: BarChart2, color: "text-purple-500" },
+          { label: "News & Policy", value: newsItems.length, icon: Newspaper, color: "text-emerald-500" },
+          { label: "Comments", value: comments.length, icon: MessageSquare, color: "text-amber-500" },
+          { label: "Items To Review", value: pendingApprovalCount, icon: Clock, color: "text-red-500" }
         ].map((item, idx) => (
-          <div key={idx} className="bg-white p-4 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex items-center justify-between gap-2">
+          <div key={idx} className="bg-white p-4 border border-slate-200/80 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] flex items-center justify-between gap-2">
             <div>
-              <span className="block text-[9px] uppercase tracking-wider font-bold text-slate-400 leading-none">{item.label}</span>
-              <span className="text-xl font-extrabold text-[#111827] block mt-1.5 font-mono leading-none">{item.value}</span>
+              <span className="block text-[10px] uppercase tracking-wider font-bold text-slate-400 leading-none">{item.label}</span>
+              <span className="text-2xl font-bold text-[#111827] block mt-2 leading-none">{item.value}</span>
             </div>
-            <div className="w-9 h-9 rounded-full bg-[#F3EFFF] flex items-center justify-center shrink-0">
-              <item.icon className="w-4 h-4 text-[#6C47FF]" />
+            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
+              <item.icon className={`w-4 h-4 ${item.color}`} />
             </div>
           </div>
         ))}
       </div>
-
-      {/* Tab Navigations */}
-      <div className="flex border-b border-slate-100 gap-1 overflow-x-auto">
-        {[
-          { id: "leaders", label: "🇺🇳 Leaders & Portfolios", count: politicians.length },
-          { id: "pending-politicians", label: "🕵️ Recently Added / Review", count: pendingPoliticianCount },
-          { id: "parties", label: "🏛️ Party Networks", count: parties.length },
-          { id: "polls", label: "🗳️ Survey Polls", count: polls.length },
-          { id: "developments", label: "📈 Dev Verifications", count: pendingDevelopments.length },
-          { id: "news", label: "📰 News & Policy", count: newsItems.length },
-          { id: "comments", label: "💬 Moderate Dialogue", count: comments.length },
-          { id: "settings", label: "⚙️ Platform Settings", count: 1 },
-          { id: "security", label: "🛡️ Audit & Logs", count: logs.length }
-        ].map((p) => (
-          <button
-            key={p.id}
-            onClick={() => {
-              setActiveTab(p.id as any);
-              setIsEditingLeader(false);
-              setIsEditingPoll(false);
-              setIsEditingNews(false);
-              setIsEditingParty(false);
-            }}
-            className={`px-4 py-3 font-semibold text-xs transition-all border-b-2 shrink-0 flex items-center gap-1.5 ${
-              activeTab === p.id 
-                ? "border-[#6C47FF] text-[#6C47FF] bg-[#F5F3FF]/50"
-                : "border-transparent text-slate-500 hover:text-[#111827]"
-            }`}
-          >
-            {p.label}
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${activeTab === p.id ? "bg-[#6C47FF] text-white" : "bg-slate-100 text-slate-600"}`}>{p.count}</span>
-          </button>
-        ))}
-      </div>
+      )}
 
       {/* Primary loading indicator */}
       {loading ? (
@@ -1175,6 +1379,171 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       ) : (
         <div className="space-y-6">
+
+          {activeTab === "overview" && (
+            <div className="space-y-4">
+              <section aria-label="Leading politicians" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+                {rankedLeaders.length > 0 ? rankedLeaders.slice(0, 4).map(politician => (
+                  <button
+                    key={politician.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("leaders");
+                      startEditLeader(politician);
+                    }}
+                    className="min-w-[198px] flex-1 rounded-xl border border-[#DDE2E6] bg-white p-3.5 text-left transition hover:border-[#B9C9DB] hover:shadow-sm"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <img
+                        src={getPerfectPoliticianImage(politician.full_name, politician.photo_url)}
+                        alt=""
+                        className="h-8 w-8 shrink-0 rounded-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[11px] font-semibold text-[#202327]">{politician.full_name}</span>
+                        <span className="block truncate text-[9px] text-[#777D83]">{politician.party || "Independent"}</span>
+                      </span>
+                      <span
+                        aria-label={politician.party || "Independent"}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F0F5FA] text-[8px] font-bold text-[#486278]"
+                      >
+                        {(politician.party || "IN").slice(0, 3).toUpperCase()}
+                      </span>
+                    </span>
+
+                    <span className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5">
+                      <span>
+                        <span className="block text-[8px] text-[#70767C]">Approval</span>
+                        <span className="mt-0.5 block text-[10px] font-semibold text-[#25292D]">{Math.round(politician.approval_rating || 0)}%</span>
+                        <span className="mt-1 block h-[3px] overflow-hidden rounded-full bg-[#ECEFF2]">
+                          <span className="block h-full rounded-full bg-[#F08A24]" style={{ width: `${Math.min(Math.max(politician.approval_rating || 0, 0), 100)}%` }} />
+                        </span>
+                      </span>
+                      <span>
+                        <span className="block text-[8px] text-[#70767C]">Polls</span>
+                        <span className="mt-0.5 block text-[10px] font-semibold text-[#25292D]">{politician.total_poll_appearances}</span>
+                        <span className="mt-1 block h-[3px] overflow-hidden rounded-full bg-[#ECEFF2]">
+                          <span
+                            className="block h-full rounded-full bg-[#14965E]"
+                            style={{ width: `${Math.min(((politician.total_poll_appearances || 0) / maxPollAppearances) * 100, 100)}%` }}
+                          />
+                        </span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[8px] text-[#70767C]">Office</span>
+                        <span className="mt-0.5 block truncate text-[9px] font-medium text-[#34393E]">{politician.title || politician.office || "—"}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[8px] text-[#70767C]">Location</span>
+                        <span className="mt-0.5 block truncate text-[9px] font-medium text-[#34393E]">{politician.county || politician.country || "—"}</span>
+                      </span>
+                    </span>
+                  </button>
+                )) : (
+                  <div className="flex min-h-[148px] w-full items-center justify-center rounded-xl border border-dashed border-[#DDE2E6] bg-white text-xs text-[#70767C]">
+                    No politician profiles to display yet.
+                  </div>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-[#DDE2E6] bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <h2 className="text-[11px] font-semibold text-[#202327]">All candidates</h2>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {([
+                      { label: "All", value: "all" },
+                      { label: "Most polls", value: "polls" },
+                      { label: "A–Z", value: "name" }
+                    ] as const).map(filter => (
+                      <button
+                        key={filter.value}
+                        type="button"
+                        onClick={() => setOverviewSort(filter.value)}
+                        aria-pressed={overviewSort === filter.value}
+                        className={`rounded-md px-2.5 py-1.5 text-[9px] font-medium transition ${
+                          overviewSort === filter.value
+                            ? "bg-[#1558D6] text-white"
+                            : "bg-[#F4F6F7] text-[#535A61] hover:bg-[#E9EDF0]"
+                        }`}
+                      >
+                        {filter.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("leaders")}
+                      className="ml-1 rounded-md border border-[#DDE2E6] px-2.5 py-1.5 text-[9px] font-semibold text-[#4C555D] transition hover:bg-[#F4F6F7]"
+                    >
+                      Manage
+                    </button>
+                  </div>
+                </div>
+
+                {overviewLeaders.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[650px] text-left text-[10px]">
+                      <thead className="border-y border-[#E8EBEE] bg-[#F4F6F7] text-[#555D64]">
+                        <tr>
+                          <th className="w-14 px-4 py-2.5 font-medium">S/N</th>
+                          <th className="px-4 py-2.5 font-medium">Name</th>
+                          <th className="px-4 py-2.5 font-medium">Approval</th>
+                          <th className="px-4 py-2.5 font-medium">Party</th>
+                          <th className="px-4 py-2.5 font-medium">County</th>
+                          <th className="w-12 px-4 py-2.5"><span className="sr-only">Actions</span></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECEFF1]">
+                        {overviewLeaders.slice(0, 7).map((politician, index) => (
+                          <tr key={politician.id} className="transition hover:bg-[#F8FAFB]">
+                            <td className="px-4 py-2.5 text-[#757C82]">{index + 1}.</td>
+                            <td className="px-4 py-2.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab("leaders");
+                                  startEditLeader(politician);
+                                }}
+                                className="flex items-center gap-2 text-left"
+                              >
+                                <img
+                                  src={getPerfectPoliticianImage(politician.full_name, politician.photo_url)}
+                                  alt=""
+                                  className="h-6 w-6 rounded-full object-cover"
+                                  referrerPolicy="no-referrer"
+                                />
+                                <span className="truncate font-medium text-[#363B40]">{politician.full_name}</span>
+                              </button>
+                            </td>
+                            <td className="px-4 py-2.5 font-medium text-[#363B40]">{Math.round(politician.approval_rating || 0)}%</td>
+                            <td className="px-4 py-2.5 text-[#555D64]">{politician.party || "Independent"}</td>
+                            <td className="px-4 py-2.5 text-[#555D64]">{politician.county || politician.country}</td>
+                            <td className="px-4 py-2.5 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab("leaders");
+                                  startEditLeader(politician);
+                                }}
+                                aria-label={`Edit ${politician.full_name}`}
+                                className="font-semibold text-[#555D64] hover:text-[#1558D6]"
+                              >
+                                ⋮
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="px-5 py-10 text-center text-xs text-[#70767C]">
+                    The politician directory is empty. Open the leader directory to add profiles.
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
 
           {/* PRIVATE POLITICIAN INTAKE REVIEW QUEUE */}
           {activeTab === "pending-politicians" && (
@@ -3297,6 +3666,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
         </div>
       )}
+
+      </div>
+      </div>
 
       {/* AI Development Drafting Modal */}
       {aiDevModalOpen && genDevPolId && (
