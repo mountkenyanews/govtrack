@@ -175,20 +175,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }>
   });
 
-  // Ballot traffic simulator: sandbox-only counters, never submitted as real ballots.
-  const [simulationPollId, setSimulationPollId] = useState<number | "">("");
-  const [simulationOptionId, setSimulationOptionId] = useState<number | "">("");
-  const [simulationVotesPerMinute, setSimulationVotesPerMinute] = useState(10);
-  const [simulationVotesAdded, setSimulationVotesAdded] = useState(0);
-  const [isSimulationRunning, setIsSimulationRunning] = useState(false);
-
+  // Per-option sandbox simulation state. Simulated counts never alter genuine ballots.
+  const [optionVoteSimulations, setOptionVoteSimulations] = useState<Record<number, { rate: number; added: number; active: boolean }>>({});
   useEffect(() => {
-    if (!isSimulationRunning || !simulationPollId || !simulationOptionId || simulationVotesPerMinute < 1) return;
+    const activeOptions = Object.entries(optionVoteSimulations).filter(([, sim]) => sim.active && sim.rate > 0);
+    if (!activeOptions.length) return;
     const interval = window.setInterval(() => {
-      setSimulationVotesAdded(current => current + simulationVotesPerMinute);
+      setOptionVoteSimulations(current => {
+        const next = { ...current };
+        Object.entries(next).forEach(([key, sim]) => {
+          if (sim.active && sim.rate > 0) next[Number(key)] = { ...sim, added: sim.added + sim.rate };
+        });
+        return next;
+      });
     }, 60_000);
     return () => window.clearInterval(interval);
-  }, [isSimulationRunning, simulationPollId, simulationOptionId, simulationVotesPerMinute]);
+  }, [optionVoteSimulations]);
 
   // 3. News Form State
   const [isEditingNews, setIsEditingNews] = useState(false);
@@ -1778,85 +1780,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 )}
               </div>
 
-              {/* Sandbox ballot traffic simulator; never writes to official poll ballots or totals. */}
-              <div className="bg-indigo-50 border border-indigo-200 p-5 rounded-xl space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-black uppercase tracking-wider text-indigo-950">Ballot Traffic Simulator</h3>
-                    <p className="text-[11px] text-indigo-800 mt-1">Test vote movement and ranking with simulated counts. These values are local preview data only and are never saved as genuine ballots.</p>
-                  </div>
-                  <span className="text-[9px] font-black uppercase tracking-wide bg-indigo-100 text-indigo-800 px-2 py-1 rounded">Development / Sandbox</span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-bold uppercase text-slate-600">Select survey</label>
-                    <select
-                      value={simulationPollId}
-                      onChange={e => {
-                        const nextId = e.target.value ? Number(e.target.value) : "";
-                        const nextPoll = polls.find(p => p.id === nextId);
-                        setSimulationPollId(nextId);
-                        setSimulationOptionId(nextPoll?.options?.[0]?.id ?? "");
-                        setSimulationVotesAdded(0);
-                        setIsSimulationRunning(false);
-                      }}
-                      className="w-full p-2.5 border border-indigo-200 rounded bg-white text-xs"
-                    >
-                      <option value="">Choose a survey...</option>
-                      {polls.filter(p => p.options?.length).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-bold uppercase text-slate-600">Individual candidate / option</label>
-                    <select
-                      value={simulationOptionId}
-                      onChange={e => {
-                        setSimulationOptionId(e.target.value ? Number(e.target.value) : "");
-                        setSimulationVotesAdded(0);
-                        setIsSimulationRunning(false);
-                      }}
-                      disabled={!simulationPollId}
-                      className="w-full p-2.5 border border-indigo-200 rounded bg-white text-xs disabled:bg-slate-100"
-                    >
-                      <option value="">Choose a candidate...</option>
-                      {polls.find(p => p.id === simulationPollId)?.options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-bold uppercase text-slate-600">Simulated votes per minute</label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="100000"
-                      step="1"
-                      value={simulationVotesPerMinute}
-                      onChange={e => setSimulationVotesPerMinute(Math.max(1, Math.min(100000, Number(e.target.value) || 1)))}
-                      className="w-full p-2.5 border border-indigo-200 rounded bg-white text-xs font-mono"
-                    />
-                  </div>
-                </div>
-                {(() => {
-                  const chosenPoll = polls.find(p => p.id === simulationPollId);
-                  const chosenOption = chosenPoll?.options.find(option => option.id === simulationOptionId);
-                  const baseline = Number(chosenOption?.vote_count ?? 0);
-                  return (
-                    <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-indigo-100 rounded-lg p-3">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-xs">
-                        <div><span className="block text-[9px] uppercase text-slate-400">Actual stored votes</span><strong className="font-mono text-slate-800">{baseline.toLocaleString()}</strong></div>
-                        <div><span className="block text-[9px] uppercase text-slate-400">Simulated votes</span><strong className="font-mono text-indigo-700">+{simulationVotesAdded.toLocaleString()}</strong></div>
-                        <div><span className="block text-[9px] uppercase text-slate-400">Preview only</span><strong className="font-mono text-slate-800">{(baseline + simulationVotesAdded).toLocaleString()}</strong></div>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled={!chosenOption || isSimulationRunning} onClick={() => setIsSimulationRunning(true)} className="px-3 py-2 rounded bg-emerald-600 text-white text-[10px] font-bold disabled:opacity-40">Start</button>
-                        <button type="button" disabled={!isSimulationRunning} onClick={() => setIsSimulationRunning(false)} className="px-3 py-2 rounded bg-amber-500 text-white text-[10px] font-bold disabled:opacity-40">Pause</button>
-                        <button type="button" disabled={!chosenOption && simulationVotesAdded === 0} onClick={() => { setIsSimulationRunning(false); setSimulationVotesAdded(0); }} className="px-3 py-2 rounded bg-slate-700 text-white text-[10px] font-bold disabled:opacity-40">Stop & Reset</button>
-                      </div>
-                    </div>
-                  );
-                })()}
-                <p className="text-[10px] text-indigo-800">{isSimulationRunning ? `Running: adds ${simulationVotesPerMinute.toLocaleString()} simulated votes every minute. Pause or stop to end the test.` : "Paused. Select a survey and candidate, set a rate, then start the sandbox simulation."}</p>
-              </div>
-
               {/* Dynamic Edit/Create Poll Form */}
               {isEditingPoll && (
                 <div className="bg-slate-50 border-2 border-slate-300 p-6 rounded-xl space-y-4 shadow-sm animate-fadeIn">
@@ -2174,6 +2097,44 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                 className="w-full p-1.5 border border-slate-300 rounded bg-white font-mono font-bold text-blue-700 text-xs text-center"
                                 min="0"
                               />
+                            </div>
+
+                            {/* Compact per-option sandbox rate control */}
+                            <div className="md:col-span-12 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2 mt-1">
+                              <span className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Test rate / min</span>
+                              <input
+                                type="number"
+                                min="1"
+                                max="100000"
+                                value={optionVoteSimulations[index]?.rate ?? 10}
+                                onChange={e => setOptionVoteSimulations(current => ({
+                                  ...current,
+                                  [index]: { rate: Math.max(1, Math.min(100000, Number(e.target.value) || 1)), added: current[index]?.added ?? 0, active: current[index]?.active ?? false }
+                                }))}
+                                className="w-20 p-1 border border-slate-300 rounded bg-white text-[10px] font-mono"
+                                aria-label={`Sandbox simulated votes per minute for ${opt.label}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setOptionVoteSimulations(current => ({
+                                  ...current,
+                                  [index]: { rate: current[index]?.rate ?? 10, added: current[index]?.added ?? 0, active: !(current[index]?.active ?? false) }
+                                }))}
+                                className={`px-2.5 py-1 rounded text-[9px] font-bold ${optionVoteSimulations[index]?.active ? "bg-amber-100 text-amber-800 border border-amber-300" : "bg-indigo-100 text-indigo-800 border border-indigo-200"}`}
+                              >
+                                {optionVoteSimulations[index]?.active ? "Pause" : "Set Active"}
+                              </button>
+                              <span className="text-[9px] text-slate-500 font-mono">
+                                +{(optionVoteSimulations[index]?.added ?? 0).toLocaleString()} simulated
+                              </span>
+                              {(optionVoteSimulations[index]?.added ?? 0) > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setOptionVoteSimulations(current => ({ ...current, [index]: { rate: current[index]?.rate ?? 10, added: 0, active: false } }))}
+                                  className="text-[9px] text-slate-500 underline"
+                                >Reset</button>
+                              )}
+                              <span className="text-[9px] text-indigo-700">Sandbox preview only — not included in actual ballot totals.</span>
                             </div>
 
                           </div>
