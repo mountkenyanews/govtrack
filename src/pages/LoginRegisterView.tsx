@@ -74,17 +74,17 @@ export const LoginRegisterView: React.FC<LoginRegisterViewProps> = ({ onNavigate
 
   return (
     <div className="max-w-md mx-auto px-4 py-16 text-left">
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden p-6 md:p-8 space-y-6">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_14px_45px_rgba(15,23,42,0.06)] overflow-hidden p-7 md:p-8 space-y-6">
         
         {/* Toggle selectors */}
-        <div className="flex border-b">
+        <div className="flex bg-slate-100/80 p-1 rounded-full">
           <button
             onClick={() => {
               setIsLogin(true);
               setErrorMsg("");
             }}
-            className={`flex-1 pb-3 text-xs font-black uppercase tracking-wider ${
-              isLogin ? "border-b-2 border-[#0A1628] text-slate-900" : "text-slate-400 hover:text-slate-600"
+            className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
+              isLogin ? "bg-white text-[#111827] shadow-xs" : "text-slate-500 hover:text-[#111827]"
             }`}
           >
             Sign In
@@ -94,18 +94,19 @@ export const LoginRegisterView: React.FC<LoginRegisterViewProps> = ({ onNavigate
               setIsLogin(false);
               setErrorMsg("");
             }}
-            className={`flex-1 pb-3 text-xs font-black uppercase tracking-wider ${
-              !isLogin ? "border-b-2 border-[#0A1628] text-slate-900" : "text-slate-400 hover:text-slate-600"
+            className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
+              !isLogin ? "bg-white text-[#111827] shadow-xs" : "text-slate-500 hover:text-[#111827]"
             }`}
           >
             Create Account
           </button>
         </div>
 
-        <div className="text-center space-y-1">
-          <h2 className="text-xl font-black text-[#0A1628]">GovTrack Citizen Registry</h2>
-          <p className="text-[10px] text-slate-450 font-bold uppercase tracking-wide">
-            {isLogin ? "Enter your accounts metadata" : "Sign up for non-partisan opinion tracking"}
+        <div className="text-center space-y-1.5">
+          <span className="inline-block text-[11px] font-semibold text-[#7C5CFF]">Civic Identity</span>
+          <h2 className="text-2xl font-extrabold text-[#111827] tracking-tight">GovTrack Citizen Registry</h2>
+          <p className="text-xs text-slate-500">
+            {isLogin ? "Sign in to access your voting history and polls" : "Sign up for non-partisan opinion tracking"}
           </p>
         </div>
 
@@ -198,14 +199,14 @@ export const LoginRegisterView: React.FC<LoginRegisterViewProps> = ({ onNavigate
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#0A1628] hover:bg-brand-gold hover:text-[#0A1628] text-white font-black text-xs py-2.5 rounded-lg shadow transition"
+            className="w-full bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs py-3 rounded-full shadow-[0_8px_22px_rgba(108,71,255,0.28)] transition-all"
           >
-            {loading ? "Authenticating ledger..." : isLogin ? "Authenticate Access" : "Generate Free Profile"}
+            {loading ? "Authenticating ledger..." : isLogin ? "Sign In to GovTrack" : "Generate Free Profile"}
           </button>
         </form>
 
-        <div className="pt-4 border-t border-slate-100 flex items-center gap-2 text-[10px] text-slate-400 justify-center">
-          <Shield className="w-4 h-4 text-brand-gold" />
+        <div className="pt-4 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-400 justify-center">
+          <Shield className="w-4 h-4 text-[#6C47FF]" />
           <span>Anonymous vote hashing protocol active.</span>
         </div>
       </div>

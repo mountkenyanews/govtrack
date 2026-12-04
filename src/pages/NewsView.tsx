@@ -351,7 +351,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
 
         {/* RELATED DIRECT POLL ATTACHMENT BOX */}
         {activeArticle.related_poll_id ? (
-          <div className="bg-[#0A1628] rounded-3xl p-6 md:p-8 text-white space-y-6 shadow-lg relative overflow-hidden ring-4 ring-slate-100">
+          <div className="bg-[#0E0F14] rounded-[24px] p-6 md:p-8 text-white space-y-6 shadow-[0_20px_50px_rgba(15,23,42,0.14)] relative overflow-hidden">
             {/* Background elements */}
             <div className="absolute top-0 right-0 w-32 h-32 bg-[#F5A623]/5 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -518,7 +518,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
                       </span>
                       <button
                         onClick={handleCastVote}
-                        className="w-full sm:w-auto bg-[#F5A623] hover:bg-amber-500 text-slate-900 font-black text-xs px-6 py-2.5 rounded-xl shadow-md transition transform hover:scale-[1.02] flex items-center justify-center gap-1 shrink-0"
+                        className="w-full sm:w-auto bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-6 py-2.5 rounded-full shadow-md transition transform hover:scale-[1.02] flex items-center justify-center gap-1 shrink-0"
                       >
                         Submit Ballot Vote <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -541,10 +541,11 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-left">
       
       {/* Page Title & Insight Headers */}
-      <div className="border-b border-slate-100 pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-[#0A1628] tracking-tight">Electoral News & Analytical Insights</h1>
-          <p className="text-xs text-slate-500 font-medium mt-1">Fact-checked independent legislative reports tied directly to corresponding public ballots.</p>
+      <div className="border-b border-slate-100 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <span className="block text-xs font-semibold text-[#7C5CFF]">Civic Journalism</span>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">Electoral News &amp; Analytical Insights</h1>
+          <p className="text-xs sm:text-sm text-slate-500">Fact-checked independent legislative reports tied directly to corresponding public ballots.</p>
         </div>
 
         {/* Filters and Searches */}
@@ -556,18 +557,18 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
               placeholder="Search reports or tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-xs bg-white border border-slate-200 rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:border-slate-300 text-slate-800"
+              className="w-full text-xs bg-white border border-slate-200 rounded-full pl-4 pr-8 py-2 focus:outline-none focus:border-[#6C47FF] text-slate-800"
             />
-            <span className="absolute right-3 top-2.5 text-slate-400 text-xs">🔍</span>
+            <span className="absolute right-3 top-2 text-slate-400 text-xs">🔍</span>
           </div>
 
           {/* Country filter dropdown */}
-          <div className="w-full sm:w-auto flex items-center gap-1.5 shrink-0 bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">
+          <div className="w-full sm:w-auto flex items-center gap-1.5 shrink-0 bg-white border border-slate-200 px-3.5 py-2 rounded-full text-xs font-semibold text-slate-600">
             <span>Region:</span>
             <select
               value={selectedCountry}
               onChange={(e) => setSelectedCountry(e.target.value)}
-              className="bg-transparent border-none outline-none font-bold text-slate-800 cursor-pointer"
+              className="bg-transparent border-none outline-none font-semibold text-[#111827] cursor-pointer"
             >
               {uniqueCountries.map(c => (
                 <option key={c} value={c}>{c}</option>
@@ -623,25 +624,25 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
                     </div>
 
                     <h2 
-                      className="font-extrabold text-[#0A1628] hover:text-[#F5A623] cursor-pointer transition text-sm leading-snug line-clamp-2"
+                      className="font-bold text-[#111827] hover:text-[#6C47FF] cursor-pointer transition text-sm leading-snug line-clamp-2"
                       onClick={() => handleSelectArticle(item)}
                     >
                       {item.title}
                     </h2>
 
-                    <p className="text-xs text-slate-500 leading-relaxed line-clamp-3 font-medium">
+                    <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">
                       {stripHtmlTags(item.summary)}
                     </p>
                   </div>
                 </div>
 
                 {/* Footer attached CTAs */}
-                <div className="p-4 border-t border-slate-50 bg-slate-50/50 flex flex-col gap-2">
+                <div className="p-4 border-t border-slate-100 bg-white flex flex-col gap-2">
                   <button
                     onClick={() => handleSelectArticle(item)}
-                    className="w-full bg-[#0A1628] hover:bg-brand-gold text-white hover:text-black font-extrabold text-xs py-2.5 rounded-lg flex items-center justify-center gap-1 shadow-xs transition"
+                    className="w-full bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs py-2.5 rounded-full flex items-center justify-center gap-1 shadow-[0_6px_16px_rgba(108,71,255,0.22)] transition"
                   >
-                    <span>📖 Read Full Article & Vote</span>
+                    <span>Read Full Article &amp; Vote</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -658,13 +659,13 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
       )}
 
       {/* SECTION G: News Feed and Ballot Participation FAQs */}
-      <section className="bg-slate-50/50 rounded-2xl border border-slate-100 p-6 sm:p-8 space-y-6 mt-12">
+      <section className="bg-[#F7F5FF] rounded-2xl border border-[#EFEAFF] p-6 sm:p-8 space-y-6 mt-12">
         <div className="text-left space-y-2">
-          <div className="inline-flex items-center gap-1.5 bg-brand-gold/10 text-amber-800 border border-amber-200/50 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider font-extrabold shadow-sm">
-            <HelpCircle className="w-3.5 h-3.5 text-amber-700" />
+          <div className="inline-flex items-center gap-1.5 bg-white text-[#6C47FF] border border-[#E5DCFF] px-3 py-1 rounded-full text-[11px] font-semibold shadow-2xs">
+            <HelpCircle className="w-3.5 h-3.5 text-[#6C47FF]" />
             Voter Resource Directory
           </div>
-          <h3 className="font-extrabold text-[#0A1628] text-lg tracking-tight">
+          <h3 className="font-bold text-[#111827] text-lg tracking-tight">
             Frequently Asked Questions (FAQs)
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed font-sans max-w-2xl">
@@ -826,7 +827,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ onNavigate, initialArticleId
                 {/* RIGHT BLOCK: THE ATTACHED BALLOT WIDGET PANEL */}
                 <div className="lg:col-span-5">
                   {activeArticle.related_poll_id ? (
-                    <div className="bg-[#0A1628] text-white rounded-2xl p-5 md:p-6 space-y-5 shadow-lg relative overflow-hidden">
+                    <div className="bg-[#0E0F14] text-white rounded-2xl p-5 md:p-6 space-y-5 shadow-lg relative overflow-hidden">
                       {/* Ambient background blur inside right card */}
                       <div className="absolute top-0 right-0 w-24 h-24 bg-[#F5A623]/5 rounded-full blur-2xl pointer-events-none"></div>
 

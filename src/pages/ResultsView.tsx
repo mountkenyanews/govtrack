@@ -108,29 +108,30 @@ export const ResultsView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       
-      <div className="border-b border-slate-100 pb-4">
-        <h1 className="text-3xl font-black text-[#0A1628] tracking-tight">Platform Analytics Board</h1>
-        <p className="text-xs text-slate-500">Neutral statistical breakdown of total aggregate ballots and controversial divisions.</p>
+      <div className="space-y-1.5 pb-2">
+        <span className="block text-xs font-semibold text-[#7C5CFF]">Analytics &amp; Telemetry</span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">Platform Analytics Board</h1>
+        <p className="text-xs sm:text-sm text-slate-500">Neutral statistical breakdown of total aggregate ballots and controversial divisions.</p>
       </div>
 
       {/* Stats row Grid counters */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { label: "Total Platform Polls", value: stats.totalPolls, icon: BarChart2, suffix: "Debates", col: "text-blue-500" },
-          { label: "Total Votes Processed", value: stats.totalVotes.toLocaleString(), icon: Users, suffix: "Ballots", col: "text-emerald-500" },
-          { label: "Participating Sovereign Nations", value: stats.countriesCount, icon: Compass, suffix: "Countries", col: "text-purple-500" },
-          { label: "Live Debates Active Now", value: stats.activePollsCount, icon: Clock, suffix: "Active", col: "text-brand-gold" }
+          { label: "Total Platform Polls", value: stats.totalPolls, icon: BarChart2, suffix: "Debates", col: "text-[#6C47FF]" },
+          { label: "Total Votes Processed", value: stats.totalVotes.toLocaleString(), icon: Users, suffix: "Ballots", col: "text-emerald-600" },
+          { label: "Participating Nations", value: stats.countriesCount, icon: Compass, suffix: "Countries", col: "text-[#7C5CFF]" },
+          { label: "Live Debates Active Now", value: stats.activePollsCount, icon: Clock, suffix: "Active", col: "text-[#6C47FF]" }
         ].map((item, idx) => {
           const IconComp = item.icon;
           return (
-            <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div key={idx} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex items-center justify-between">
               <div className="text-left space-y-1">
-                <span className="block text-[10px] uppercase font-bold text-slate-400 font-mono tracking-wider">{item.label}</span>
-                <span className="text-3xl font-black font-mono text-[#0A1628] block">{item.value}</span>
-                <span className="text-[10px] text-slate-500 font-semibold">{item.suffix} registered</span>
+                <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">{item.label}</span>
+                <span className="text-3xl font-extrabold font-mono text-[#111827] block">{item.value}</span>
+                <span className="text-[11px] text-slate-500 font-medium">{item.suffix} registered</span>
               </div>
-              <div className={`p-3 rounded-lg bg-slate-50/50 ${item.col}`}>
-                <IconComp className="w-6 h-6" />
+              <div className={`w-11 h-11 rounded-full bg-[#F3EFFF] flex items-center justify-center ${item.col}`}>
+                <IconComp className="w-5 h-5" />
               </div>
             </div>
           );
@@ -141,10 +142,10 @@ export const ResultsView: React.FC = () => {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Trending Sparklines */}
-        <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-6">
-          <div className="border-b border-slate-50 pb-3 flex items-center justify-between">
-            <h3 className="font-extrabold text-[#0A1628] text-sm tracking-wider uppercase font-mono flex items-center gap-1.5">
-              <TrendingUp className="w-5 h-5 text-brand-gold" />
+        <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)] space-y-6">
+          <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <h3 className="font-bold text-[#111827] text-sm flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-[#6C47FF]" />
               High Engagement Debates (Most Voted)
             </h3>
           </div>
@@ -156,23 +157,23 @@ export const ResultsView: React.FC = () => {
                   <div className="space-y-1 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-mono font-bold text-slate-300">#0{index + 1}</span>
-                      <span className="bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded text-[9px]">
+                      <span className="bg-[#F5F3FF] text-[#6C47FF] font-semibold px-2.5 py-0.5 rounded-full text-[10px]">
                         {poll.category}
                       </span>
                     </div>
-                    <h4 className="font-extrabold text-xs text-slate-900 leading-snug truncate max-w-[480px]">
+                    <h4 className="font-bold text-xs text-[#111827] leading-snug truncate max-w-[480px]">
                       {poll.title}
                     </h4>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <span className="block text-sm font-mono font-black text-[#0A1628]">{poll.total_votes.toLocaleString()}</span>
+                      <span className="block text-sm font-mono font-bold text-[#111827]">{poll.total_votes.toLocaleString()}</span>
                       <span className="block text-[9px] text-slate-400 font-bold font-mono uppercase">Cumulative</span>
                     </div>
                     {/* Compact layout progress Spark lines */}
-                    <div className="w-16 bg-slate-100 h-2 rounded overflow-hidden">
-                      <div className="h-full bg-[#F5A623] rounded" style={{ width: `${Math.min(100, (poll.total_votes / stats.totalVotes) * 900)}%` }}></div>
+                    <div className="w-16 bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] rounded-full" style={{ width: `${Math.min(100, (poll.total_votes / Math.max(stats.totalVotes, 1)) * 900)}%` }}></div>
                     </div>
                   </div>
                 </div>
@@ -182,10 +183,10 @@ export const ResultsView: React.FC = () => {
         </div>
 
         {/* Controversial Margins divisions */}
-        <div className="lg:col-span-4 bg-[#0A1628] text-white p-6 rounded-2xl border border-slate-800 shadow-sm space-y-6">
-          <div className="border-b border-slate-800 pb-3">
-            <h3 className="font-extrabold text-brand-gold text-sm tracking-widest uppercase font-mono flex items-center gap-1.5">
-              <AlertCircle className="w-5 h-5" />
+        <div className="lg:col-span-4 bg-[#0E0F14] text-white p-6 rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.14)] space-y-6 relative overflow-hidden">
+          <div className="border-b border-white/10 pb-3">
+            <h3 className="font-bold text-[#C4B5FD] text-sm flex items-center gap-1.5">
+              <AlertCircle className="w-5 h-5 text-[#7C5CFF]" />
               Closest Splits (Near 50/50 Margins)
             </h3>
           </div>
@@ -196,9 +197,8 @@ export const ResultsView: React.FC = () => {
                 const opt1 = poll.options[0];
                 const opt2 = poll.options[1];
                 const pct1 = (opt1.vote_count / poll.total_votes) * 100;
-                const pct2 = (opt2.vote_count / poll.total_votes) * 105; // layout adjustments
                 return (
-                  <div key={poll.id} className="space-y-2 bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+                  <div key={poll.id} className="space-y-2 bg-white/5 p-3.5 rounded-xl border border-white/10">
                     <h4 className="font-bold text-xs truncate text-slate-200">{poll.title}</h4>
                     <div className="space-y-1.5 pt-1.5">
                       <div className="flex justify-between text-[10px] font-mono text-slate-400">
@@ -277,10 +277,10 @@ export const ResultsView: React.FC = () => {
                 <span className="text-slate-400">{deviceStats.total_votes.toLocaleString()} total votes audited</span>
               </div>
               
-              <div className="h-8 w-full bg-slate-100 rounded-xl overflow-hidden flex shadow-inner border border-slate-200/55">
+              <div className="h-8 w-full bg-slate-100 rounded-full overflow-hidden flex shadow-inner border border-slate-200/55">
                 {deviceStats.percentages.mobile > 0 && (
                   <div 
-                    className="bg-[#F5A623] h-full flex items-center justify-center text-white text-[10px] sm:text-xs font-black font-mono transition-all duration-500 ease-out"
+                    className="bg-[#6C47FF] h-full flex items-center justify-center text-white text-[10px] sm:text-xs font-bold font-mono transition-all duration-500 ease-out"
                     style={{ width: `${deviceStats.percentages.mobile}%` }}
                     title={`Mobile: ${deviceStats.percentages.mobile}% (${deviceStats.metrics.mobile.toLocaleString()} votes)`}
                   >
@@ -289,7 +289,7 @@ export const ResultsView: React.FC = () => {
                 )}
                 {deviceStats.percentages.desktop > 0 && (
                   <div 
-                    className="bg-[#0A1628] h-full flex items-center justify-center text-white text-[10px] sm:text-xs font-black font-mono transition-all duration-500 ease-out border-l border-white/20"
+                    className="bg-[#111827] h-full flex items-center justify-center text-white text-[10px] sm:text-xs font-bold font-mono transition-all duration-500 ease-out border-l border-white/20"
                     style={{ width: `${deviceStats.percentages.desktop}%` }}
                     title={`Desktop: ${deviceStats.percentages.desktop}% (${deviceStats.metrics.desktop.toLocaleString()} votes)`}
                   >

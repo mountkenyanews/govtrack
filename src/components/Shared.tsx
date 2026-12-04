@@ -260,9 +260,9 @@ export const VoteProgressBar: React.FC<VoteProgressBarProps> = ({
   return (
     <div 
       onClick={interactive && onSelect ? onSelect : undefined}
-      className={`p-3 rounded-lg border transition-all duration-200 ${
-        interactive ? "cursor-pointer hover:border-brand-gold/80 hover:bg-slate-50" : "bg-white"
-      } ${selected ? "border-brand-gold bg-brand-gold/5 ring-1 ring-brand-gold" : "border-slate-100"}`}
+      className={`p-3.5 rounded-xl border transition-all duration-200 ${
+        interactive ? "cursor-pointer hover:border-[#7C5CFF]/40 hover:bg-[#F7F5FF]/50" : "bg-white"
+      } ${selected ? "border-[#6C47FF] bg-[#F7F5FF] ring-1 ring-[#6C47FF]" : "border-slate-100"}`}
     >
       <div className="flex items-center gap-3 mb-2">
         <PoliticianAvatar name={label} photo_url={photo_url} party_color={party_color} size="sm" showTooltip={false} />
@@ -322,7 +322,7 @@ export const ApprovalRingChart: React.FC<ApprovalRingChartProps> = ({
 
   let color = "#ef4444"; // Red
   if (percent >= 50) color = "#10b981"; // Green
-  else if (percent >= 35) color = "#f5a623"; // Amber
+  else if (percent >= 35) color = "#6C47FF"; // Violet
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
@@ -477,9 +477,9 @@ export const PollCard: React.FC<PollCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden flex flex-col h-full hover:shadow-md hover:border-slate-200/80 transition-all duration-200">
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col h-full hover:shadow-[0_12px_36px_rgba(108,71,255,0.09)] hover:border-[#7C5CFF]/30 transition-all duration-200">
       {/* Top Header Row */}
-      <div className="p-4 pb-2 flex items-center justify-between flex-wrap gap-2 border-b border-dashed border-slate-50">
+      <div className="p-4 pb-2 flex items-center justify-between flex-wrap gap-2 border-b border-dashed border-slate-100">
         <CategoryBadge category={poll.category} />
         <div className="flex items-center gap-2">
           {poll.country && (
@@ -496,7 +496,7 @@ export const PollCard: React.FC<PollCardProps> = ({
         <div className="mb-4">
           <h3 
             onClick={handleCardClick}
-            className="font-extrabold text-[#0A1628] leading-tight text-md mb-2 cursor-pointer hover:text-brand-gold transition-colors line-clamp-2"
+            className="font-bold text-[#111827] leading-snug text-base mb-2 cursor-pointer hover:text-[#6C47FF] transition-colors line-clamp-2"
           >
             {poll.title}
           </h3>
@@ -508,12 +508,12 @@ export const PollCard: React.FC<PollCardProps> = ({
           <div className="flex items-center gap-2 mb-4">
             <div className="flex -space-x-2.5 overflow-hidden py-1">
               {poll.options.slice(0, 4).map((opt) => (
-                <div key={opt.id} className="w-9 h-9 rounded-full ring-2 ring-white overflow-hidden bg-slate-200">
+                <div key={opt.id} className="w-9 h-9 rounded-full ring-2 ring-white overflow-hidden bg-slate-100">
                   <img 
                     src={getPerfectPoliticianImage(opt.label, opt.photo_url)} 
                     alt={opt.label} 
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(opt.label)}&background=0a1628&color=ffffff&size=256&bold=true`;
+                      (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(opt.label)}&background=111827&color=ffffff&size=256&bold=true`;
                     }}
                     className="w-full h-full object-cover" 
                     referrerPolicy="no-referrer"
@@ -521,7 +521,7 @@ export const PollCard: React.FC<PollCardProps> = ({
                 </div>
               ))}
               {poll.options.length > 4 && (
-                <div className="w-9 h-9 rounded-full ring-2 ring-white overflow-hidden bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full ring-2 ring-white overflow-hidden bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center">
                   +{poll.options.length - 4}
                 </div>
               )}
@@ -537,12 +537,12 @@ export const PollCard: React.FC<PollCardProps> = ({
 
           {/* Quick Mini stand-out progress */}
           {poll.total_votes > 0 && leadingOption && (
-            <div className="bg-slate-50/50 rounded-lg p-2.5 border border-slate-100 flex items-center justify-between text-xs mb-2">
-              <span className="text-slate-500 font-medium truncate flex items-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5 text-[#F5A623]" />
-                Lead: <strong className="text-slate-800 font-extrabold">{leadingOption.label}</strong>
+            <div className="bg-[#F7F5FF] rounded-xl p-2.5 border border-[#EFEAFF] flex items-center justify-between text-xs mb-2">
+              <span className="text-slate-600 font-medium truncate flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5 text-[#6C47FF]" />
+                Lead: <strong className="text-[#111827] font-bold">{leadingOption.label}</strong>
               </span>
-              <span className="font-mono font-bold text-slate-900 bg-brand-gold/10 px-1.5 py-0.5 rounded text-[10px]">
+              <span className="font-mono font-bold text-[#6C47FF] bg-white px-2 py-0.5 rounded-full text-[10px] shadow-2xs">
                 {((leadingOption.vote_count / poll.total_votes) * 100).toFixed(0)}%
               </span>
             </div>
@@ -564,10 +564,10 @@ export const PollCard: React.FC<PollCardProps> = ({
           {showVoteButton && (
             <button 
               onClick={handleCardClick}
-              className={`flex items-center gap-1 font-bold px-3.5 py-1.5 rounded text-xs transition-all duration-200 shadow-sm ${
+              className={`flex items-center gap-1 font-semibold px-4 py-1.5 rounded-full text-xs transition-all duration-200 ${
                 isClosed 
-                  ? "bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200"
-                  : "bg-[#0A1628] text-white hover:bg-[#F5A623] hover:text-[#0A1628] hover:scale-[1.03]"
+                  ? "bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200"
+                  : "bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white shadow-[0_4px_14px_rgba(108,71,255,0.28)] hover:opacity-95 hover:scale-[1.03]"
               }`}
             >
               <span>{isClosed ? "See Results" : "Vote Now"}</span>

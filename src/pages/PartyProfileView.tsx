@@ -54,8 +54,8 @@ export const PartyProfileView: React.FC<PartyProfileViewProps> = ({
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <div className="w-12 h-12 border-4 border-[#F5A623] border-t-[#0A1628] rounded-full animate-spin mx-auto"></div>
-        <p className="font-bold text-slate-500 font-mono animate-pulse">Syncing political coalition charter files...</p>
+        <div className="w-12 h-12 border-4 border-[#EFEAFF] border-t-[#6C47FF] rounded-full animate-spin mx-auto"></div>
+        <p className="font-semibold text-slate-500 text-sm animate-pulse">Syncing political coalition charter files...</p>
       </div>
     );
   }
@@ -63,9 +63,9 @@ export const PartyProfileView: React.FC<PartyProfileViewProps> = ({
   if (!party) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <h3 className="font-extrabold text-slate-800">Party Profile Not Found</h3>
+        <h3 className="font-bold text-[#111827]">Party Profile Not Found</h3>
         <p className="text-xs text-slate-500">{errorMsg || "The political organization records could not be resolved."}</p>
-        <button onClick={() => onNavigate("/politicians")} className="bg-[#0A1628] text-white text-xs font-bold px-4 py-2 rounded">
+        <button onClick={() => onNavigate("/politicians")} className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white text-xs font-semibold px-5 py-2.5 rounded-full">
           Back to Directory
         </button>
       </div>
@@ -78,7 +78,7 @@ export const PartyProfileView: React.FC<PartyProfileViewProps> = ({
       {/* Back CTA */}
       <button 
         onClick={() => onNavigate("/politicians")}
-        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0A1628] font-bold transition-colors mb-2"
+        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#6C47FF] font-semibold transition-colors mb-2"
         id="party-back-btn"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Directory
@@ -86,11 +86,7 @@ export const PartyProfileView: React.FC<PartyProfileViewProps> = ({
 
       {/* Main Party Profile Header Card */}
       <section 
-        className="text-white p-6 md:p-8 rounded-2xl flex flex-col md:flex-row items-center md:items-start gap-6 relative shadow-md overflow-hidden border border-slate-800"
-        style={{ 
-          backgroundColor: "#0A1628",
-          boxShadow: `0 8px 30px -5px ${party.color}25`
-        }}
+        className="bg-[#0E0F14] text-white p-7 md:p-9 rounded-[28px] flex flex-col md:flex-row items-center md:items-start gap-6 relative shadow-[0_20px_50px_rgba(15,23,42,0.14)] overflow-hidden"
       >
         {/* Glow Ambient Corner */}
         <div 
@@ -256,7 +252,7 @@ export const PartyProfileView: React.FC<PartyProfileViewProps> = ({
                       e.stopPropagation();
                       onNavigate(`/politicians/${pol.id}`);
                     }}
-                    className="w-full bg-slate-50 hover:bg-[#0A1628] hover:text-white text-slate-700 font-bold text-xs py-1.5 rounded border border-slate-250/60 transition flex items-center justify-center gap-1"
+                    className="w-full bg-[#F7F5FF] hover:bg-gradient-to-r hover:from-[#6C47FF] hover:to-[#8B5CF6] hover:text-white text-[#6C47FF] font-semibold text-xs py-2 rounded-full border border-[#EFEAFF] transition-all flex items-center justify-center gap-1"
                   >
                     <span>View Dossier</span>
                     <ChevronRight className="w-3 h-3" />

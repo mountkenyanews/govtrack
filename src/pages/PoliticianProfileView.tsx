@@ -242,19 +242,19 @@ export const PoliticianProfileView: React.FC<PoliticianProfileViewProps> = ({
       {/* Back CTA */}
       <button 
         onClick={() => onNavigate("/politicians")}
-        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0A1628] font-bold"
+        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#6C47FF] font-semibold transition-colors"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Politicians Directory
       </button>
 
       {/* Profile Header Dossier card */}
-      <section className="bg-[#0A1628] text-white p-6 md:p-8 rounded-2xl flex flex-col md:flex-row items-center md:items-start gap-6 border border-slate-800 relative shadow-md">
+      <section className="bg-[#0E0F14] text-white p-7 md:p-9 rounded-[28px] flex flex-col md:flex-row items-center md:items-start gap-6 relative shadow-[0_20px_50px_rgba(15,23,42,0.14)] overflow-hidden">
         <PoliticianAvatar name={pol.full_name} photo_url={pol.photo_url} party_color={pol.party_color} size="xl" showTooltip={false} />
 
         <div className="text-center md:text-left flex-1 space-y-4">
           <div>
-            <span className="text-xs text-brand-gold uppercase tracking-widest font-mono font-black">
-              🇳🇵 Tracked Representative Profile
+            <span className="text-xs text-[#C4B5FD] font-semibold">
+              Tracked Representative Profile
             </span>
             <h1 className="text-2xl md:text-4xl font-black tracking-tight leading-none mt-1">
               {pol.full_name}
@@ -314,11 +314,11 @@ export const PoliticianProfileView: React.FC<PoliticianProfileViewProps> = ({
         </div>
 
         {/* Highlight Score Ring Badge */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col items-center shadow-lg w-full md:w-auto">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col items-center shadow-lg w-full md:w-auto">
           <ApprovalRingChart approvalPercent={pol.approval_rating} size={64} />
           <div className="text-center mt-3">
-            <span className="block text-[8px] uppercase font-bold text-slate-400 font-mono tracking-wider">Average Approval</span>
-            <span className="text-lg font-black font-mono text-brand-gold">{pol.approval_rating}%</span>
+            <span className="block text-[9px] uppercase font-bold text-slate-400 tracking-wider">Average Approval</span>
+            <span className="text-lg font-extrabold font-mono text-[#C4B5FD]">{pol.approval_rating}%</span>
           </div>
         </div>
       </section>
@@ -330,16 +330,16 @@ export const PoliticianProfileView: React.FC<PoliticianProfileViewProps> = ({
           { label: "Birth Record Indicator", val: pol.date_of_birth ? new Date(pol.date_of_birth).toLocaleDateString() : "Under review" },
           { label: "Dossier Status", val: pol.is_active ? "🟢 Active Representative" : "🔴 Inactive Profile" }
         ].map((st, i) => (
-          <div key={i} className="bg-white p-3.5 border border-slate-100 rounded-xl shadow-xs text-slate-755">
-            <span className="block text-[9px] uppercase font-bold text-slate-400 font-mono tracking-wider">{st.label}</span>
-            <span className="text-sm font-extrabold text-[#0A1628] mt-1 block">{st.val}</span>
+          <div key={i} className="bg-white p-4 border border-slate-100 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+            <span className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">{st.label}</span>
+            <span className="text-sm font-bold text-[#111827] mt-1 block">{st.val}</span>
           </div>
         ))}
       </div>
 
       {/* Tab select structures */}
-      <div className="border-b border-slate-200">
-        <nav className="flex gap-4">
+      <div className="border-b border-slate-100">
+        <nav className="flex gap-4 overflow-x-auto">
           {[
             { id: "overview", label: "Overview Dossier" },
             { id: "polls", label: `Included Polls (${associatedPolls.length})` },
@@ -352,10 +352,10 @@ export const PoliticianProfileView: React.FC<PoliticianProfileViewProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`pb-3 text-xs font-bold tracking-wide border-b-2 transition-all ${
+                className={`pb-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-all ${
                   active 
-                    ? "border-[#0A1628] text-[#0A1628]" 
-                    : "border-transparent text-slate-400 hover:text-slate-600"
+                    ? "border-[#6C47FF] text-[#6C47FF]"
+                    : "border-transparent text-slate-500 hover:text-[#111827]"
                 }`}
               >
                 {tab.label}

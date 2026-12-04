@@ -29,13 +29,17 @@ export const HowItWorksView: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 text-left">
-      
-      <div className="border-b border-slate-100 pb-4 flex items-center gap-2">
-        <HelpCircle className="w-8 h-8 text-brand-gold shrink-0" />
-        <div>
-          <h1 className="text-3xl font-black text-[#0A1628] tracking-tight">How It Works</h1>
-          <p className="text-xs text-slate-550 font-medium font-mono uppercase">Mechanisms of aggregate public opinion</p>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 text-left">
+      <div className="flex items-start gap-4">
+        <div className="w-12 h-12 rounded-full bg-[#F3EFFF] text-[#6C47FF] flex items-center justify-center shrink-0">
+          <HelpCircle className="w-6 h-6" />
+        </div>
+        <div className="space-y-1">
+          <span className="block text-xs font-semibold text-[#7C5CFF]">Platform Guide</span>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">How It Works</h1>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Mechanisms of aggregate public opinion, verification, and transparent polling.
+          </p>
         </div>
       </div>
 
@@ -43,19 +47,25 @@ export const HowItWorksView: React.FC = () => {
         {faqs.map((faq, idx) => {
           const isOpen = openIdx === idx;
           return (
-            <div 
+            <div
               key={idx}
-              className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden"
+              className={`rounded-2xl border transition-all overflow-hidden ${
+                isOpen
+                  ? "bg-[#F7F5FF]/60 border-[#E5DCFF] shadow-[0_8px_30px_rgba(108,71,255,0.06)]"
+                  : "bg-white border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.04)]"
+              }`}
             >
               <button
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
-                className="w-full p-4 text-left font-bold text-slate-900 text-xs md:text-sm flex items-center justify-between hover:bg-slate-50/50"
+                className="w-full p-5 text-left font-bold text-[#111827] text-sm flex items-center justify-between gap-4 hover:text-[#6C47FF] transition-colors"
               >
                 <span>{faq.q}</span>
-                {isOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4" /> }
+                <span className="w-8 h-8 rounded-full bg-white border border-slate-100 flex items-center justify-center shrink-0 text-[#6C47FF]">
+                  {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </span>
               </button>
               {isOpen && (
-                <div className="px-4 pb-4 text-xs text-slate-500 leading-relaxed border-t border-slate-50 pt-2.5">
+                <div className="px-5 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-[#EFEAFF] pt-3">
                   {faq.a}
                 </div>
               )}
