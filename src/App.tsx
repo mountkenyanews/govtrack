@@ -68,15 +68,18 @@ export default function App() {
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
+  const isAdminDashboard = currentPath === "/admin" ||
+    (currentPath === "/dashboard" && getSavedUser()?.role === "admin");
+
   useEffect(() => {
     const previousOverflowX = document.documentElement.style.overflowX;
-    if (currentPath === "/admin") {
+    if (isAdminDashboard) {
       document.documentElement.style.overflowX = "clip";
     }
     return () => {
       document.documentElement.style.overflowX = previousOverflowX;
     };
-  }, [currentPath]);
+  }, [isAdminDashboard]);
 
   // Simple and powerful router parsing inside App component
   const renderCurrentView = () => {
@@ -126,7 +129,9 @@ export default function App() {
       case "/create":
         return <CreatePollView onNavigate={handleNavigate} />;
       case "/dashboard":
-        return <DashboardView onNavigate={handleNavigate} />;
+        return currentUser?.role === "admin"
+          ? <AdminView onNavigate={handleNavigate} currentUser={currentUser} />
+          : <DashboardView onNavigate={handleNavigate} />;
       case "/admin":
         return <AdminView onNavigate={handleNavigate} currentUser={currentUser} />;
       case "/news":
@@ -165,16 +170,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between font-sans bg-white text-[#111827]">
-      {currentPath !== "/" && currentPath !== "/admin" && (
+      {currentPath !== "/" && !isAdminDashboard && (
         <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
       )}
       
       {/* Dynamic Content Body Area */}
-      <main className={`app-page-background flex-1 ${currentPath === "/admin" ? "overflow-x-hidden" : ""}`}>
+      <main className={`app-page-background flex-1 ${isAdminDashboard ? "overflow-x-hidden" : ""}`}>
         {renderCurrentView()}
       </main>
 
-      {currentPath !== "/admin" && <Footer onNavigate={handleNavigate} />}
+      {!isAdminDashboard && <Footer onNavigate={handleNavigate} />}
 
       {/* Floating Cookies & Privacy Consent Banner */}
       {showConsent && (
