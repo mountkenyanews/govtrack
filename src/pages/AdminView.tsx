@@ -1168,7 +1168,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   return (
     <div className="min-h-full overflow-x-clip bg-[#F7F8F9] text-left lg:flex">
-      <aside className="border-b border-[#E6E9EC] bg-[#F7F8F9] lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <aside className="border-b border-[#E6E9EC] bg-[#F7F8F9] lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:h-screen lg:w-60 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-3 px-4 py-4 lg:block lg:px-5 lg:py-6">
           <button
             onClick={() => onNavigate("/")}
@@ -1249,7 +1249,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-6">
+      <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:ml-60 lg:px-6 lg:py-6">
       <div className="mx-auto max-w-[1500px] space-y-4">
 
       {activeTab === "overview" ? (

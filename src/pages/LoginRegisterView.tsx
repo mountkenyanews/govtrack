@@ -46,7 +46,7 @@ export const LoginRegisterView: React.FC<LoginRegisterViewProps> = ({ onNavigate
         const res = await api.login({ email, password });
         setSuccessMsg(`Welcome back, ${res.user.display_name}!`);
         setTimeout(() => {
-          onNavigate("/dashboard");
+          onNavigate(res.user.role === "admin" ? "/admin" : "/dashboard");
         }, 1200);
       } else {
         // Sign Up
