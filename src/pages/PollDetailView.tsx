@@ -420,16 +420,6 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         setSuccessMsg("Your official ballot opinion has been recorded successfully!");
         await loadVoteTimeline();
         
-        if (!currentUser) {
-          try {
-            const guestVotes = JSON.parse(localStorage.getItem("govtrack_guest_votes") || "{}");
-            guestVotes[pollId] = selectedOptions;
-            localStorage.setItem("govtrack_guest_votes", JSON.stringify(guestVotes));
-          } catch (e) {
-            console.error("Local storage write error:", e);
-          }
-        }
-        
         // Show Success toast simulation
         setTimeout(() => setSuccessMsg(""), 4000);
       }
