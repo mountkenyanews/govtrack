@@ -909,7 +909,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
 
               <div className="pt-4 flex flex-col md:flex-row items-center justify-between gap-4 border-t border-slate-100">
                 <p className="text-[11px] text-slate-400 italic">
-                  🛡 Double voting is checked automatically using secure IP matching filters. Citizens vote anonymously.
+                  🛡 Duplicate voting checks use your anonymous browser voter ID. IP information remains available for automated monitoring.
                 </p>
                 <button
                   onClick={handleCastVote}
