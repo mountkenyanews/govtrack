@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Poll, PollOption, PollVoteTimelineEntry, Comment, User } from "../types";
-import { api, getSavedUser } from "../utils/api";
+import { api, getGuestVoterId, getSavedUser } from "../utils/api";
 import { 
   CategoryBadge, 
   CountdownTimer, 
@@ -347,36 +347,20 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         }, 1200);
       }
 
-      // Load votes list check
-      let votedCheck = { voted: false, option_ids: [] as number[] };
-
-      // Local storage guest backup source of truth check first
-      if (!currentUser) {
-        try {
-          const guestVotes = JSON.parse(localStorage.getItem("govtrack_guest_votes") || "{}");
-          if (guestVotes[pollId]) {
-            votedCheck = { voted: true, option_ids: guestVotes[pollId] };
-          }
-        } catch (e) {
-          console.error("Local storage read error:", e);
+      // Check the actual voter identity. Guest vote history is keyed to a stable
+      // browser-generated ID, never to a shared public IP address or stale local cache.
+      try {
+        const guestId = currentUser ? undefined : getGuestVoterId();
+        const votedCheck = await api.getUserVotedState(pollId, currentUser?.id, guestId);
+        if (votedCheck.voted && votedCheck.option_ids) {
+          setVoted(true);
+          setVotedOptionIds(votedCheck.option_ids);
+        } else {
+          setVoted(false);
+          setVotedOptionIds([]);
         }
-      }
-
-      if (!votedCheck.voted) {
-        try {
-          const check = await api.getUserVotedState(pollId, currentUser?.id);
-          if (check.voted && check.option_ids) {
-            votedCheck = { voted: true, option_ids: check.option_ids };
-          }
-        } catch (err) {
-          console.error("API user_voted check failed", err);
-        }
-      }
-
-      if (votedCheck.voted && votedCheck.option_ids) {
-        setVoted(true);
-        setVotedOptionIds(votedCheck.option_ids);
-      } else {
+      } catch (err) {
+        console.error("API user_voted check failed", err);
         setVoted(false);
         setVotedOptionIds([]);
       }
@@ -427,7 +411,8 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
     }
 
     try {
-      const res = await api.castVote(pollId, selectedOptions, currentUser?.id, "Web browser");
+      const guestId = currentUser ? undefined : getGuestVoterId();
+      const res = await api.castVote(pollId, selectedOptions, currentUser?.id, "Web browser", guestId);
       if (res.success) {
         setVoted(true);
         setVotedOptionIds(selectedOptions);
