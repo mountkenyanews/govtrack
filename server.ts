@@ -2245,8 +2245,6 @@ app.get("/api/polls/:id/user_voted", (req, res) => {
   const pollId = parseInt(req.params.id);
   const userId = req.query.user_id ? parseInt(req.query.user_id as string) : null;
   const guestId = typeof req.query.guest_id === "string" ? req.query.guest_id : "";
-  const ip = getClientIp(req);
-  const ip_hash = Buffer.from(String(ip)).toString("base64").substring(0, 10);
 
   let votedMatch = null;
 
