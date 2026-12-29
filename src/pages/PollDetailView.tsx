@@ -11,7 +11,8 @@ import {
   CountdownTimer, 
   PoliticianAvatar, 
   VoteProgressBar, 
-  ShareButtons 
+  ShareButtons,
+  getCountryFlag
 } from "../components/Shared";
 import { 
   Trophy, 
@@ -732,7 +733,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
           <div className="flex items-center justify-between flex-wrap gap-2">
             <CategoryBadge category={poll.category} />
             <div className="flex items-center gap-2 text-xs font-bold">
-              <span>🇵🇸 {poll.country}</span>
+              <span>{getCountryFlag(poll.country)} {poll.country}</span>
               <CountdownTimer closes_at={poll.closes_at} status={poll.status} />
             </div>
           </div>
