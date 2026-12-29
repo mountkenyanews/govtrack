@@ -12,6 +12,20 @@ export function getSavedToken(): string | null {
   return sessionStorage.getItem("govtrack_token");
 }
 
+// Stable anonymous voter identity for this browser profile. Unlike an IP address,
+// this does not treat everyone sharing a home, office, or mobile network as one voter.
+export function getGuestVoterId(): string {
+  const storageKey = "govtrack_guest_voter_id";
+  let guestId = localStorage.getItem(storageKey);
+  if (!guestId) {
+    guestId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(storageKey, guestId);
+  }
+  return guestId;
+}
+
 export function getSavedUser(): User | null {
   const data = sessionStorage.getItem("govtrack_user");
   if (!data) return null;
@@ -130,15 +144,18 @@ export const api = {
     return apiFetch(`/api/polls/${pollId}/vote-timeline`);
   },
 
-  async getUserVotedState(pollId: number, userId?: number): Promise<{ voted: boolean; option_ids?: number[] }> {
-    const query = userId ? `?user_id=${userId}` : "";
+  async getUserVotedState(pollId: number, userId?: number, guestId?: string): Promise<{ voted: boolean; option_ids?: number[] }> {
+    const params = new URLSearchParams();
+    if (userId) params.set("user_id", String(userId));
+    if (guestId) params.set("guest_id", guestId);
+    const query = params.toString() ? `?${params.toString()}` : "";
     return apiFetch(`/api/polls/${pollId}/user_voted${query}`);
   },
 
-  async castVote(pollId: number, option_ids: number[], user_id?: number, device_type?: string): Promise<{ success: boolean; poll: Poll }> {
+  async castVote(pollId: number, option_ids: number[], user_id?: number, device_type?: string, guest_id?: string): Promise<{ success: boolean; poll: Poll }> {
     return apiFetch(`/api/polls/${pollId}/vote`, {
       method: "POST",
-      body: JSON.stringify({ option_ids, user_id, device_type: device_type || "Desktop" }),
+      body: JSON.stringify({ option_ids, user_id, guest_id, device_type: device_type || "Desktop" }),
     });
   },
 
