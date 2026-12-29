@@ -7,21 +7,10 @@ import React, { useState, useEffect } from "react";
 import { User, Poll, Vote, AppNotification } from "../types";
 import { api, getSavedUser } from "../utils/api";
 import { PollCard } from "../components/Shared";
-import { 
-  User as UserIcon, 
-  Settings, 
-  Database, 
-  History, 
-  Plus, 
-  LogOut, 
-  Bookmark, 
-  Award,
-  Globe,
-  Bell,
-  MessageSquare,
-  TrendingUp,
-  Check,
-  CheckCheck
+import {
+  History, Plus, LogOut, Bell, MessageSquare, TrendingUp,
+  Check, CheckCheck, Vote as VoteIcon, FileText, ChevronRight,
+  ShieldCheck, Activity, Inbox
 } from "lucide-react";
 
 interface DashboardViewProps {
@@ -45,16 +34,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     const loadDashboard = async () => {
       try {
         setLoading(true);
-        // Load polls
         const list = await api.getPolls();
-        const myPolls = list.filter(p => p.created_by === currentUser.id);
-        setMyCreatedPolls(myPolls);
-
-        // Load votes history
+        setMyCreatedPolls(list.filter(p => p.created_by === currentUser.id));
         const votes = await api.getUserVotesHistory(currentUser.id);
         setMyVotesHistory(votes);
-
-        // Load notifications
         const notifsRes = await api.getNotifications();
         setNotifications(notifsRes.notifications || []);
       } catch (err) {
@@ -91,247 +74,228 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   };
 
   if (!currentUser) return null;
-
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
+  const tabs = [
+    { id: "history" as const, label: "My votes", count: myVotesHistory.length, icon: History },
+    { id: "created" as const, label: "My polls", count: myCreatedPolls.length, icon: FileText },
+    { id: "notifications" as const, label: "Alerts", count: unreadCount, icon: Bell }
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 text-left">
-      
-      {/* Banner card */}
-      <section className="bg-[#0E0F14] rounded-[28px] p-7 md:p-9 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_20px_50px_rgba(15,23,42,0.14)] relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(108,71,255,0.28)_0%,transparent_65%)]"
-        />
-        <div className="flex items-center gap-4 relative z-10">
-          <img src={currentUser.avatar_url} className="w-16 h-16 rounded-full border-2 border-[#7C5CFF] bg-slate-800 object-cover" referrerPolicy="no-referrer" />
-          <div className="space-y-1">
-            <span className="text-xs text-[#C4B5FD] font-semibold">Registered Citizen Hub</span>
-            <h1 className="text-xl md:text-2xl font-extrabold flex items-center gap-2 leading-none">
-              {currentUser.display_name}
-              {currentUser.verified && (
-                <span className="text-[#C4B5FD] bg-[#6C47FF]/25 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
-                  Verified
-                </span>
-              )}
-            </h1>
-            <p className="text-xs text-slate-300">{currentUser.email} · <span className="capitalize">{currentUser.role} Account</span></p>
-          </div>
-        </div>
-
-        <div className="flex gap-2.5 relative z-10">
-          <button 
-            onClick={() => onNavigate("/create")}
-            className="bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_6px_18px_rgba(108,71,255,0.3)] flex items-center gap-1"
-          >
-            <Plus className="w-4 h-4" /> Launch Poll
-          </button>
-          <button 
-            onClick={handleLogout}
-            className="bg-white/10 hover:bg-red-500/20 text-slate-200 hover:text-red-300 border border-white/15 text-xs font-semibold px-4 py-2.5 rounded-full transition"
-          >
-            Sign Out
-          </button>
-        </div>
-      </section>
-
-      {/* Tabs list widgets */}
-      <div className="border-b border-slate-100">
-        <nav className="flex gap-3">
-          {[
-            { id: "history", label: `Ballots Cast (${myVotesHistory.length})`, icon: History },
-            { id: "created", label: `Drafted Polls (${myCreatedPolls.length})`, icon: Database },
-            { id: "notifications", label: `Alerts Inbox (${unreadCount})`, icon: Bell },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`pb-3 px-2 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 relative ${
-                  active 
-                    ? "border-[#6C47FF] text-[#6C47FF]"
-                    : "border-transparent text-slate-500 hover:text-[#111827]"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                {tab.id === "notifications" && unreadCount > 0 && (
-                  <span className="bg-red-500 text-white font-mono text-[9px] px-1.5 py-0.5 rounded-full font-bold ml-1">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      <main className="min-h-[200px]">
-        {loading ? (
-          <div className="p-12 text-center animate-pulse text-xs font-mono text-slate-400">Loading directory history ledger...</div>
-        ) : activeTab === "history" ? (
-          myVotesHistory.length > 0 ? (
-            <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-[#0A1628] font-black uppercase font-mono border-b">
-                  <tr>
-                    <th className="p-4">Poll Title / Question</th>
-                    <th className="p-4">Choice Selection</th>
-                    <th className="p-4">Tracking Tag Code</th>
-                    <th className="p-4">Date Voted</th>
-                    <th className="p-4 text-right">Ballot Result</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-750">
-                  {myVotesHistory.map((v) => (
-                    <tr key={v.id} className="hover:bg-slate-55/30">
-                      <td className="p-4">
-                        <button 
-                          onClick={() => onNavigate(`/polls/${v.poll_id}`)}
-                          className="font-bold text-slate-900 hover:underline hover:text-brand-gold text-left block max-w-sm truncate"
-                        >
-                          {v.poll_title}
-                        </button>
-                      </td>
-                      <td className="p-4 font-semibold text-slate-600">
-                        🗳 {v.voted_option_label}
-                      </td>
-                      <td className="p-4 font-mono text-[10px] text-slate-400">
-                        {v.ip_hash_identifier}
-                      </td>
-                      <td className="p-4 text-slate-450 font-mono">
-                        {new Date(v.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="p-4 text-right">
-                        <button
-                          onClick={() => onNavigate(`/polls/${v.poll_id}`)}
-                          className="bg-[#F5F3FF] hover:bg-[#6C47FF] text-[#6C47FF] hover:text-white font-semibold text-[11px] px-3.5 py-1 rounded-full transition"
-                        >
-                          Analyze Stands
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="bg-slate-50 p-12 text-center rounded-xl border border-dashed border-slate-250">
-              <History className="w-8 h-8 text-slate-400 mx-auto" strokeWidth="1.5" />
-              <h3 className="font-bold text-slate-700 mt-2">No ballot opinion casting recorded</h3>
-              <p className="text-xs text-slate-450 mt-1">Browse active debates to make your vote count with transparency.</p>
-              <button onClick={() => onNavigate("/polls")} className="mt-4 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white text-xs font-semibold px-5 py-2.5 rounded-full">
-                Vote Dynamic Polls
-              </button>
-            </div>
-          )
-        ) : activeTab === "created" ? (
-          /* Drafted Polls list */
-          myCreatedPolls.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {myCreatedPolls.map((poll) => (
-                <PollCard 
-                  key={poll.id} 
-                  poll={poll} 
-                  onSelect={(id) => onNavigate(`/polls/${id}`)} 
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="bg-slate-50 p-12 text-center rounded-xl border border-dashed border-slate-250">
-              <Database className="w-8 h-8 text-slate-400 mx-auto" strokeWidth="1.5" />
-              <h3 className="font-bold text-slate-700 mt-2">You haven't drafted any debate directories</h3>
-              <p className="text-xs text-slate-450 mt-1">Any clean, authorized citizen level account can draft referendums.</p>
-              <button onClick={() => onNavigate("/create")} className="mt-4 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white text-xs font-semibold px-5 py-2.5 rounded-full inline-flex items-center gap-1 mx-auto">
-                <Plus className="w-3.5 h-3.5" /> Create a Poll
-              </button>
-            </div>
-          )
-        ) : (
-          /* Notifications Inbox Feed */
-          <div className="space-y-4 text-left">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50 p-4 rounded-xl border border-slate-100 gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">Alerts Inbox</h3>
-                <p className="text-xs text-slate-450">Review real-time metrics tracking and commenting feedback for polls you launched.</p>
+    <div className="min-h-screen bg-[#F4F7FB] pb-8 text-left">
+      <div className="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
+        {/* Citizen overview banner — aligned with the admin dashboard palette */}
+        <section className="relative isolate overflow-hidden rounded-2xl bg-[#0645C0] px-4 py-5 text-white shadow-[0_12px_32px_rgba(6,69,192,0.16)] sm:rounded-2xl sm:px-7 sm:py-7">
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_85%_10%,rgba(255,255,255,0.18),transparent_34%),linear-gradient(110deg,#062F8D_0%,#0645C0_60%,#1765D8_100%)]" />
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <img
+                src={currentUser.avatar_url}
+                alt={currentUser.display_name}
+                className="h-14 w-14 shrink-0 rounded-2xl border-2 border-white/60 bg-white/15 object-cover shadow-md sm:h-[68px] sm:w-[68px]"
+                referrerPolicy="no-referrer"
+              />
+              <div className="min-w-0">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-100">Citizen dashboard</span>
+                  {currentUser.verified && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-semibold text-white">
+                      <ShieldCheck className="h-3 w-3" /> Verified
+                    </span>
+                  )}
+                </div>
+                <h1 className="truncate text-xl font-bold leading-tight tracking-tight sm:text-2xl">{currentUser.display_name}</h1>
+                <p className="mt-1 truncate text-[11px] text-blue-100 sm:text-xs">{currentUser.email}</p>
+                <p className="mt-1 text-[10px] capitalize text-white/75">{currentUser.role} account · GovTrack</p>
               </div>
-              {unreadCount > 0 && (
-                <button
-                  onClick={handleMarkAllRead}
-                  className="bg-white hover:bg-slate-100 border text-[#0A1628] font-bold text-xs px-3 py-1.5 rounded shadow-sm flex items-center gap-1 transition"
-                >
-                  <CheckCheck className="w-4 h-4 text-slate-500" />
-                  Mark all as read
-                </button>
-              )}
             </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+              <button
+                onClick={() => onNavigate("/create")}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-[11px] font-bold text-[#0645C0] shadow-sm transition hover:bg-blue-50 sm:px-4"
+              >
+                <Plus className="h-4 w-4" /> Launch a poll
+              </button>
+              <button
+                onClick={handleLogout}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-4"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Sign out
+              </button>
+            </div>
+          </div>
+        </section>
 
-            {notifications.length > 0 ? (
-              <div className="divide-y divide-slate-100 bg-white rounded-xl border border-slate-150 overflow-hidden shadow-sm">
-                {notifications.map((n) => {
-                  const Icon = n.type === "comment" ? MessageSquare : TrendingUp;
-                  const iconColor = n.type === "comment" ? "text-blue-500 bg-blue-50/60" : "text-amber-500 bg-amber-50/60";
-                  return (
-                    <div 
-                      key={n.id} 
-                      className={`p-4 flex items-start gap-4 hover:bg-slate-50/80 transition cursor-pointer relative ${
-                        !n.is_read ? "bg-amber-50/15 border-l-4 border-[#F5A623]" : "pl-[19px]"
-                      }`}
-                      onClick={async () => {
-                        if (!n.is_read) {
-                          await handleMarkAsRead(n.id);
-                        }
-                        onNavigate(`/polls/${n.poll_id}`);
-                      }}
-                    >
-                      <div className={`p-2.5 rounded-lg shrink-0 ${iconColor}`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1 space-y-1 min-w-0">
-                        <div className="flex items-center gap-2 justify-between">
-                          <span className="text-xs font-bold text-slate-900 truncate uppercase tracking-wide">
-                            {n.type === "comment" ? "New Comment Feedback" : "Voter Milestone Event"}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {new Date(n.created_at).toLocaleString()}
-                          </span>
+        {/* At-a-glance metrics */}
+        <section className="grid grid-cols-3 gap-2.5 sm:gap-3" aria-label="Account activity summary">
+          {[
+            { label: "Votes cast", value: myVotesHistory.length, icon: VoteIcon, tone: "text-[#1558D6]", bg: "bg-blue-50" },
+            { label: "Polls created", value: myCreatedPolls.length, icon: FileText, tone: "text-emerald-600", bg: "bg-emerald-50" },
+            { label: "Unread alerts", value: unreadCount, icon: Bell, tone: "text-amber-600", bg: "bg-amber-50" }
+          ].map(item => (
+            <div key={item.label} className="min-w-0 rounded-xl border border-[#E0E6ED] bg-white p-3 shadow-[0_3px_12px_rgba(15,23,42,0.035)] sm:flex sm:items-center sm:gap-3 sm:p-4">
+              <span className={`mb-2 flex h-8 w-8 items-center justify-center rounded-lg sm:mb-0 sm:h-10 sm:w-10 ${item.bg}`}>
+                <item.icon className={`h-4 w-4 ${item.tone}`} />
+              </span>
+              <span className="block min-w-0">
+                <span className="block text-lg font-bold leading-none tabular-nums text-[#17212B] sm:text-2xl">{item.value}</span>
+                <span className="mt-1 block truncate text-[9px] font-medium text-[#75808B] sm:text-[10px]">{item.label}</span>
+              </span>
+            </div>
+          ))}
+        </section>
+
+        {/* Responsive dashboard navigation */}
+        <section className="overflow-hidden rounded-xl border border-[#E0E6ED] bg-white shadow-[0_3px_12px_rgba(15,23,42,0.03)]">
+          <div className="flex items-center justify-between border-b border-[#EEF1F4] px-3.5 py-3 sm:px-5">
+            <div>
+              <h2 className="text-xs font-bold text-[#202B36] sm:text-sm">Your activity</h2>
+              <p className="mt-0.5 text-[9px] text-[#87919B] sm:text-[10px]">Manage your participation on GovTrack</p>
+            </div>
+            <Activity className="h-4 w-4 text-[#8B98A5]" />
+          </div>
+          <nav className="grid grid-cols-3 gap-1 p-1.5 sm:gap-2 sm:p-2" aria-label="Dashboard sections">
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2.5 text-center transition sm:flex-row sm:gap-2 sm:py-3 ${active ? "bg-[#EAF1FF] text-[#1558D6]" : "text-[#66727E] hover:bg-[#F5F7FA]"}`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="text-[10px] font-bold sm:text-xs">{tab.label}</span>
+                  </span>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums ${active ? "bg-white text-[#1558D6]" : "bg-[#F0F3F6] text-[#687583]"}`}>{tab.count}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </section>
+
+        <main className="min-h-[220px]">
+          {loading ? (
+            <div className="flex min-h-[220px] items-center justify-center gap-2 rounded-xl border border-[#E0E6ED] bg-white text-[11px] text-[#788491]">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#D7E3F5] border-t-[#1558D6]" />
+              Loading your dashboard…
+            </div>
+          ) : activeTab === "history" ? (
+            myVotesHistory.length > 0 ? (
+              <>
+                {/* Compact vote cards for phones */}
+                <div className="space-y-2.5 md:hidden">
+                  {myVotesHistory.map(v => (
+                    <article key={v.id} className="rounded-xl border border-[#E0E6ED] bg-white p-3.5 shadow-[0_3px_12px_rgba(15,23,42,0.03)]">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[9px] font-semibold uppercase tracking-wide text-[#87919B]">Poll question</p>
+                          <h3 className="mt-1 text-xs font-bold leading-snug text-[#202B36]">{v.poll_title}</h3>
                         </div>
-                        <p className="text-xs text-slate-650 font-medium leading-relaxed">
-                          {n.message}
-                        </p>
-                        <div className="text-[10px] text-[#0A1628] hover:text-[#0A1628]/80 font-bold underline mt-1 flex items-center gap-1">
-                          View details inside referendum page &rarr;
-                        </div>
+                        <span className="shrink-0 rounded-lg bg-blue-50 p-2 text-[#1558D6]"><VoteIcon className="h-4 w-4" /></span>
                       </div>
-                      {!n.is_read && (
-                        <button
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            await handleMarkAsRead(n.id);
-                          }}
-                          className="text-slate-400 hover:text-slate-700 p-1 bg-white hover:bg-slate-100 border rounded shadow-sm transition"
-                          title="Mark read"
-                        >
-                          <Check className="w-3.5 h-3.5" />
+                      <div className="mt-3 rounded-lg bg-[#F5F8FC] px-3 py-2">
+                        <p className="text-[9px] font-medium text-[#83909C]">Your selection</p>
+                        <p className="mt-0.5 text-[11px] font-bold text-[#263746]">{v.voted_option_label}</p>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="text-[9px] text-[#87919B]">{new Date(v.created_at).toLocaleDateString()}</span>
+                        <button onClick={() => onNavigate(`/polls/${v.poll_id}`)} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#1558D6] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[#0645C0]">
+                          View poll <ChevronRight className="h-3 w-3" />
                         </button>
-                      )}
-                    </div>
-                  );
-                })}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {/* Full data table on larger screens */}
+                <div className="hidden overflow-hidden rounded-xl border border-[#E0E6ED] bg-white shadow-sm md:block">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#E7ECF1] bg-[#F5F8FC] text-[10px] font-bold uppercase tracking-wide text-[#617080]">
+                        <tr>
+                          <th className="p-4">Poll title</th><th className="p-4">Your choice</th><th className="p-4">Tracking code</th><th className="p-4">Date voted</th><th className="p-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EEF1F4] text-[#465360]">
+                        {myVotesHistory.map(v => (
+                          <tr key={v.id} className="transition hover:bg-[#F8FAFC]">
+                            <td className="p-4"><button onClick={() => onNavigate(`/polls/${v.poll_id}`)} className="block max-w-sm truncate text-left font-bold text-[#243445] hover:text-[#1558D6]">{v.poll_title}</button></td>
+                            <td className="p-4 font-semibold">{v.voted_option_label}</td>
+                            <td className="p-4 font-mono text-[10px] text-[#87919B]">{v.ip_hash_identifier}</td>
+                            <td className="p-4 text-[#75808B]">{new Date(v.created_at).toLocaleDateString()}</td>
+                            <td className="p-4 text-right"><button onClick={() => onNavigate(`/polls/${v.poll_id}`)} className="rounded-lg bg-blue-50 px-3 py-1.5 text-[10px] font-bold text-[#1558D6] hover:bg-blue-100">View poll</button></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-xl border border-dashed border-[#CBD6E2] bg-white px-5 py-12 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1558D6]"><History className="h-5 w-5" /></span>
+                <h3 className="mt-3 text-sm font-bold text-[#263746]">No votes yet</h3>
+                <p className="mx-auto mt-1 max-w-xs text-[11px] leading-relaxed text-[#82909D]">Explore active polls and make your voice count.</p>
+                <button onClick={() => onNavigate("/polls")} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#1558D6] px-4 py-2 text-[11px] font-bold text-white hover:bg-[#0645C0]">Browse polls <ChevronRight className="h-3.5 w-3.5" /></button>
+              </div>
+            )
+          ) : activeTab === "created" ? (
+            myCreatedPolls.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {myCreatedPolls.map(poll => <PollCard key={poll.id} poll={poll} onSelect={id => onNavigate(`/polls/${id}`)} />)}
               </div>
             ) : (
-              <div className="bg-slate-50 p-12 text-center rounded-xl border border-dashed border-slate-250">
-                <Bell className="w-8 h-8 text-slate-400 mx-auto" strokeWidth="1.5" />
-                <h3 className="font-bold text-slate-700 mt-2">No active alerts inside your registry</h3>
-                <p className="text-xs text-slate-450 mt-1">Deploy voter engagement campaigns on your reference ballots to spark active feedback lists.</p>
+              <div className="rounded-xl border border-dashed border-[#CBD6E2] bg-white px-5 py-12 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1558D6]"><FileText className="h-5 w-5" /></span>
+                <h3 className="mt-3 text-sm font-bold text-[#263746]">You haven't created any polls</h3>
+                <p className="mx-auto mt-1 max-w-xs text-[11px] leading-relaxed text-[#82909D]">Start a public conversation by creating your first poll.</p>
+                <button onClick={() => onNavigate("/create")} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#1558D6] px-4 py-2 text-[11px] font-bold text-white hover:bg-[#0645C0]"><Plus className="h-3.5 w-3.5" /> Create a poll</button>
               </div>
-            )}
-          </div>
-        )}
-      </main>
-
+            )
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-col gap-2 rounded-xl border border-[#E0E6ED] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                <div>
+                  <h3 className="text-xs font-bold text-[#263746]">Notifications</h3>
+                  <p className="mt-0.5 text-[10px] text-[#82909D]">Updates about your polls and activity.</p>
+                </div>
+                {unreadCount > 0 && <button onClick={handleMarkAllRead} className="inline-flex min-h-9 items-center justify-center gap-1.5 self-start rounded-lg border border-[#DCE4EC] px-3 py-2 text-[10px] font-bold text-[#526170] hover:bg-[#F5F8FC] sm:self-auto"><CheckCheck className="h-3.5 w-3.5" /> Mark all as read</button>}
+              </div>
+              {notifications.length > 0 ? (
+                <div className="space-y-2">
+                  {notifications.map(n => {
+                    const Icon = n.type === "comment" ? MessageSquare : TrendingUp;
+                    return (
+                      <article key={n.id} onClick={async () => { if (!n.is_read) await handleMarkAsRead(n.id); onNavigate(`/polls/${n.poll_id}`); }} className={`relative flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3.5 shadow-[0_3px_12px_rgba(15,23,42,0.025)] transition hover:border-[#B9CBE0] ${n.is_read ? "border-[#E0E6ED]" : "border-blue-200 bg-blue-50/40"}`}>
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${n.type === "comment" ? "bg-blue-50 text-blue-600" : "bg-amber-50 text-amber-600"}`}><Icon className="h-4 w-4" /></span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <h4 className="text-[10px] font-bold text-[#263746]">{n.type === "comment" ? "New comment" : "Poll activity"}</h4>
+                            <time className="text-[9px] text-[#87919B]">{new Date(n.created_at).toLocaleString()}</time>
+                          </div>
+                          <p className="mt-1 text-[11px] leading-relaxed text-[#5D6B78]">{n.message}</p>
+                          <span className="mt-2 inline-flex items-center gap-1 text-[9px] font-bold text-[#1558D6]">Open poll <ChevronRight className="h-3 w-3" /></span>
+                        </div>
+                        {!n.is_read && <button aria-label="Mark notification as read" onClick={async e => { e.stopPropagation(); await handleMarkAsRead(n.id); }} className="rounded-lg border border-[#E1E7ED] bg-white p-2 text-[#718090] hover:text-[#1558D6]"><Check className="h-3.5 w-3.5" /></button>}
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-[#CBD6E2] bg-white px-5 py-12 text-center">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1558D6]"><Inbox className="h-5 w-5" /></span>
+                  <h3 className="mt-3 text-sm font-bold text-[#263746]">You're all caught up</h3>
+                  <p className="mt-1 text-[11px] text-[#82909D]">New updates will appear here.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 };
