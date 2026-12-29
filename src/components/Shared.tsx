@@ -31,13 +31,63 @@ interface PoliticianAvatarProps {
 }
 
 export function getCountryFlag(country?: string): string {
-  const normalized = (country || "").trim().toLowerCase();
-  const flags: Record<string, string> = {
-    kenya: "🇰🇪", usa: "🇺🇸", "united states": "🇺🇸", uk: "🇬🇧",
-    "united kingdom": "🇬🇧", "south africa": "🇿🇦", nigeria: "🇳🇬",
-    france: "🇫🇷", germany: "🇩🇪", nepal: "🇳🇵"
+  // Country values can arrive as full names, common abbreviations, or ISO-2
+  // codes. Normalize these variants before building the Unicode flag.
+  const normalized = (country || "")
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_\\s]+/g, " ")
+    .replace(/[.]/g, "");
+
+  if (!normalized || normalized === "global" || normalized === "world" || normalized === "international") {
+    return "🌐";
+  }
+
+  const countryCodes: Record<string, string> = {
+    "kenya": "KE", "republic of kenya": "KE", "ke": "KE",
+    "united states": "US", "united states of america": "US", "usa": "US", "us": "US",
+    "united kingdom": "GB", "great britain": "GB", "britain": "GB", "uk": "GB", "gb": "GB",
+    "south africa": "ZA", "za": "ZA", "nigeria": "NG", "ng": "NG",
+    "uganda": "UG", "ug": "UG", "tanzania": "TZ", "united republic of tanzania": "TZ", "tz": "TZ",
+    "rwanda": "RW", "rw": "RW", "burundi": "BI", "bi": "BI", "ethiopia": "ET", "et": "ET",
+    "somalia": "SO", "so": "SO", "south sudan": "SS", "ss": "SS", "sudan": "SD", "sd": "SD",
+    "ghana": "GH", "gh": "GH", "cameroon": "CM", "cm": "CM", "senegal": "SN", "sn": "SN",
+    "ivory coast": "CI", "cote d ivoire": "CI", "cote d'ivoire": "CI", "ci": "CI",
+    "democratic republic of the congo": "CD", "dr congo": "CD", "drc": "CD", "cd": "CD",
+    "republic of the congo": "CG", "congo": "CG", "cg": "CG", "zambia": "ZM", "zm": "ZM",
+    "zimbabwe": "ZW", "zw": "ZW", "botswana": "BW", "bw": "BW", "namibia": "NA", "na": "NA",
+    "mozambique": "MZ", "mz": "MZ", "malawi": "MW", "mw": "MW", "angola": "AO", "ao": "AO",
+    "egypt": "EG", "eg": "EG", "morocco": "MA", "ma": "MA", "algeria": "DZ", "dz": "DZ",
+    "tunisia": "TN", "tn": "TN", "libya": "LY", "ly": "LY",
+    "france": "FR", "fr": "FR", "germany": "DE", "de": "DE", "nepal": "NP", "np": "NP",
+    "italy": "IT", "it": "IT", "spain": "ES", "es": "ES", "portugal": "PT", "pt": "PT",
+    "ireland": "IE", "ie": "IE", "netherlands": "NL", "nl": "NL", "belgium": "BE", "be": "BE",
+    "switzerland": "CH", "ch": "CH", "austria": "AT", "at": "AT", "sweden": "SE", "se": "SE",
+    "norway": "NO", "no": "NO", "denmark": "DK", "dk": "DK", "finland": "FI", "fi": "FI",
+    "poland": "PL", "pl": "PL", "ukraine": "UA", "ua": "UA", "russia": "RU", "ru": "RU",
+    "china": "CN", "cn": "CN", "india": "IN", "in": "IN", "pakistan": "PK", "pk": "PK",
+    "bangladesh": "BD", "bd": "BD", "japan": "JP", "jp": "JP", "south korea": "KR", "kr": "KR",
+    "north korea": "KP", "kp": "KP", "indonesia": "ID", "id": "ID", "malaysia": "MY", "my": "MY",
+    "singapore": "SG", "sg": "SG", "philippines": "PH", "ph": "PH", "thailand": "TH", "th": "TH",
+    "vietnam": "VN", "vn": "VN", "australia": "AU", "au": "AU", "new zealand": "NZ", "nz": "NZ",
+    "canada": "CA", "ca": "CA", "mexico": "MX", "mx": "MX", "brazil": "BR", "br": "BR",
+    "argentina": "AR", "ar": "AR", "chile": "CL", "cl": "CL", "colombia": "CO", "co": "CO",
+    "peru": "PE", "pe": "PE", "turkey": "TR", "tr": "TR", "saudi arabia": "SA", "sa": "SA",
+    "united arab emirates": "AE", "uae": "AE", "ae": "AE", "qatar": "QA", "qa": "QA",
+    "israel": "IL", "il": "IL", "ukraine": "UA", "ua": "UA"
   };
-  return flags[normalized] || (normalized === "global" ? "🌐" : "🌍");
+
+  // Also accept values such as "Kenya (KE)" or "Kenya - KE".
+  const withoutCode = normalized.replace(/\\s*[(-]?[a-z]{2}\\)?$/, "").trim();
+  const code = countryCodes[normalized] || countryCodes[withoutCode] ||
+    (/^[a-z]{2}$/.test(normalized) ? normalized.toUpperCase() : "");
+  if (!/^[A-Z]{2}$/.test(code)) return "🌐";
+
+  const first = code.charCodeAt(0) - 65 + 0x1F1E6;
+  const second = code.charCodeAt(1) - 65 + 0x1F1E6;
+  return String.fromCodePoint(first, second);
 }
 
 export function getProxiedImageUrl(url: string): string {
