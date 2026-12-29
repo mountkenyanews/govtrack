@@ -71,6 +71,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   const [selectedMissionId, setSelectedMissionId] = useState<string>("polls");
   const [voiceIndex, setVoiceIndex] = useState<number>(0);
   const [isHeroMenuOpen, setIsHeroMenuOpen] = useState(false);
+  const [heroImageUrl, setHeroImageUrl] = useState("/images/herosection.png");
   const featuresTrackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -114,6 +115,33 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
     };
 
     loadHomeData();
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHeroImage = async () => {
+      try {
+        const settings = await api.getSettings();
+        if (isMounted && settings?.hero_image_url?.trim()) {
+          setHeroImageUrl(settings.hero_image_url.trim());
+        }
+      } catch (err) {
+        console.error("Hero image settings could not be loaded:", err);
+      }
+    };
+
+    const handleSettingsChange = () => {
+      void loadHeroImage();
+    };
+
+    void loadHeroImage();
+    window.addEventListener("govtrack_settings_change", handleSettingsChange);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener("govtrack_settings_change", handleSettingsChange);
+    };
   }, []);
 
   const featuredPoll = polls.find((p) => p.is_featured && p.status === "active") || polls[0];
@@ -270,7 +298,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       {/* SECTION 1: HERO */}
       <section className="landing-hero relative isolate w-full overflow-hidden bg-[#0738C5] text-white">
         <img
-          src="/images/herosection.png"
+          src={heroImageUrl}
           alt=""
           aria-hidden="true"
           className="landing-hero-image absolute inset-0 h-full w-full object-cover"
