@@ -56,6 +56,7 @@ export interface Vote {
   poll_id: number;
   option_ids: number[];
   user_id?: number | null;
+  guest_id?: string | null;
   ip_hash: string;
   voted_at: string;
   device_type: string;
