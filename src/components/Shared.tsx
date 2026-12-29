@@ -80,7 +80,7 @@ export function getCountryFlag(country?: string): string {
   };
 
   // Also accept values such as "Kenya (KE)" or "Kenya - KE".
-  const withoutCode = normalized.replace(/\\s*[(-]?[a-z]{2}\\)?$/, "").trim();
+  const withoutCode = normalized.replace(/\s*[(-]?[a-z]{2}\)?$/, "").trim();
   const code = countryCodes[normalized] || countryCodes[withoutCode] ||
     (/^[a-z]{2}$/.test(normalized) ? normalized.toUpperCase() : "");
   if (!/^[A-Z]{2}$/.test(code)) return "🌐";
