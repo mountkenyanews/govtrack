@@ -2102,7 +2102,7 @@ app.get("/api/polls/:id/device-metrics", (req, res) => {
 // 3. VOTING ACTIONS WITH DUPLICATE PREVENTION
 app.post("/api/polls/:id/vote", async (req, res) => {
   const pollId = parseInt(req.params.id);
-  const { option_ids, user_id, device_type } = req.body;
+  const { option_ids, user_id, guest_id, device_type } = req.body;
   const ip = getClientIp(req);
   
   // Use simple hashing logic
@@ -2129,19 +2129,21 @@ app.post("/api/polls/:id/vote", async (req, res) => {
   }
 
   // Duplicate Prevention Check
-  // Logged-in users: check by user_id ONLY (allows multiple users on same network)
-  // Anonymous users: check by IP hash (prevent spam from same device)
+  // Logged-in users are keyed to their account; anonymous users are keyed to
+  // their persistent browser voter ID. IP hashes remain recorded for automated
+  // monitoring, but are not used to block everyone sharing the same network.
   if (user_id) {
     const userAlreadyVoted = DB.votes.some(v => v.poll_id === pollId && v.user_id === user_id);
     if (userAlreadyVoted) {
       return res.status(400).json({ error: "You have already cast your vote in this political poll." });
     }
-  } else {
-    // Only apply IP check for anonymous/guest voters
-    const ipAlreadyVoted = DB.votes.some(v => v.poll_id === pollId && v.ip_hash === ip_hash && !v.user_id);
-    if (ipAlreadyVoted) {
-      return res.status(400).json({ error: "A vote from your current network connection has already been submitted. Please log in to vote with your account." });
+  } else if (typeof guest_id === "string" && guest_id.trim()) {
+    const guestAlreadyVoted = DB.votes.some(v => v.poll_id === pollId && !v.user_id && v.guest_id === guest_id);
+    if (guestAlreadyVoted) {
+      return res.status(400).json({ error: "You have already cast your vote in this political poll." });
     }
+  } else {
+    return res.status(400).json({ error: "Your anonymous voter identity could not be verified. Refresh the page and try again." });
   }
 
   // Record Vote
@@ -2151,6 +2153,7 @@ app.post("/api/polls/:id/vote", async (req, res) => {
     poll_id: pollId,
     option_ids,
     user_id: user_id || null,
+    guest_id: user_id ? null : guest_id,
     ip_hash,
     voted_at: new Date().toISOString(),
     device_type: device_type || "Desktop"
@@ -2241,6 +2244,7 @@ function recalculatePoliticianRatings() {
 app.get("/api/polls/:id/user_voted", (req, res) => {
   const pollId = parseInt(req.params.id);
   const userId = req.query.user_id ? parseInt(req.query.user_id as string) : null;
+  const guestId = typeof req.query.guest_id === "string" ? req.query.guest_id : "";
   const ip = getClientIp(req);
   const ip_hash = Buffer.from(String(ip)).toString("base64").substring(0, 10);
 
@@ -2249,9 +2253,9 @@ app.get("/api/polls/:id/user_voted", (req, res) => {
   if (userId) {
     // Logged-in user: only check their user_id (not IP)
     votedMatch = DB.votes.find(v => v.poll_id === pollId && v.user_id === userId);
-  } else {
-    // Anonymous user: check by IP
-    votedMatch = DB.votes.find(v => v.poll_id === pollId && v.ip_hash === ip_hash && !v.user_id);
+  } else if (guestId) {
+    // Anonymous user: check this browser's stable voter identity, not its shared IP.
+    votedMatch = DB.votes.find(v => v.poll_id === pollId && v.guest_id === guestId && !v.user_id);
   }
 
   if (votedMatch) {
