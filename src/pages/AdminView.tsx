@@ -40,7 +40,7 @@ import {
   Landmark
 } from "lucide-react";
 
-import { PosterGenerator } from "../components/PosterGenerator";
+import { PosterComparison } from "../components/PosterComparison";
 import { PendingPoliticiansView } from "./PendingPoliticiansView";
 import { RichTextEditor } from "../components/RichTextEditor";
 import { getProxiedImageUrl, getPerfectPoliticianImage } from "../components/Shared";
@@ -3760,7 +3760,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       )}
 
-      {posterPoll && <PosterGenerator poll={posterPoll} onClose={() => setPosterPoll(null)} />}
+      {posterPoll && <PosterComparison poll={posterPoll} onClose={() => setPosterPoll(null)} />}
 
       <datalist id="countries-datalist">
         <option value="Kenya" />
