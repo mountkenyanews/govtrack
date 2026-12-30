@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Poll, PollOption, PollVoteTimelineEntry, Comment, User } from "../types";
-import { PosterGenerator } from "../components/PosterGenerator";
+import { PollResultsPoster } from "../components/PollResultsPoster";
 import { api, getGuestVoterId, getSavedUser } from "../utils/api";
 import { 
   CategoryBadge, 
@@ -1078,7 +1078,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         </div>
       )}
 
-      {showPoster && <PosterGenerator poll={poll} onClose={() => setShowPoster(false)} />}
+      {showPoster && <PollResultsPoster poll={poll} onClose={() => setShowPoster(false)} />}
     </div>
   );
 };
