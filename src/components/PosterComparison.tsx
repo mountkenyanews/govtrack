@@ -15,6 +15,7 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
   const originalRef = useRef<HTMLDivElement>(null);
   const updatedRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"original" | "updated" | null>(null);
+  const [prepared, setPrepared] = useState<{ original: string | null; updated: string | null }>({ original: null, updated: null });
   const [error, setError] = useState("");
 
   const total = numberValue(poll.total_votes);
@@ -22,36 +23,61 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
   const percent = (value: number) => total ? (numberValue(value) / total) * 100 : 0;
   const closed = poll.status === "closed" || Boolean(poll.closes_at && new Date(poll.closes_at).getTime() < Date.now());
   const date = poll.created_at && !Number.isNaN(new Date(poll.created_at).getTime())
-    ? new Date(poll.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-    : "Date unavailable";
-
-  const download = async (kind: "original" | "updated") => {
+    ? new   const preparePoster = async (kind: "original" | "updated") => {
     const target = kind === "original" ? originalRef.current : updatedRef.current;
     if (!target || busy) return;
     setError("");
     setBusy(kind);
     try {
+      // Wait for candidate portraits to finish loading before capturing the original design.
+      const images = Array.from(target.querySelectorAll("img"));
+      await Promise.all(images.map(async (img) => {
+        if (!img.complete) {
+          await new Promise<void>((resolve) => {
+            img.addEventListener("load", () => resolve(), { once: true });
+            img.addEventListener("error", () => resolve(), { once: true });
+          });
+        }
+        if (img.complete && img.naturalWidth > 0 && typeof img.decode === "function") {
+          try { await img.decode(); } catch { /* keep the loaded image */ }
+        }
+      }));
       await document.fonts?.ready;
-      const blob = await htmlToImage.toBlob(target, {
+      // Match the proven export path in PosterGenerator: a PNG data URL, not a
+      // Blob URL clicked after asynchronous work (which mobile browsers may block).
+      const dataUrl = await htmlToImage.toPng(target, {
+        quality: 1,
         pixelRatio: 1.5,
-        cacheBust: false,
+        cacheBust: true,
+        skipFonts: true,
+        imagePlaceholder: "",
         backgroundColor: kind === "original" ? "#0A1628" : "#111827",
       });
-      if (!blob) throw new Error("The browser did not return an image file.");
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `GovTrack-${kind === "original" ? "General" : "Results"}-Poster-${poll.id}.png`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setPrepared((current) => ({ ...current, [kind]: dataUrl }));
     } catch (err) {
       console.error("GovTrack poster export failed", kind, err);
-      setError(`Could not download the ${kind === "original" ? "general" : "results"} poster. Please try again; if it repeats, share the browser console error.`);
+      setError(`Could not prepare the ${kind === "original" ? "general" : "results"} poster. Please try again. If candidate photos fail to load, the poster will still use their initials.`);
     } finally {
       setBusy(null);
     }
+  };
+
+  // Keep the actual file save in its own direct button click so Android browsers
+  // retain the user's download gesture after the asynchronous render completes.
+  const savePoster = (kind: "original" | "updated") => {
+    const dataUrl = prepared[kind];
+    if (!dataUrl) return;
+    const anchor = document.createElement("a");
+    anchor.href = dataUrl;
+    anchor.download = `GovTrack-${kind === "original" ? "General" : "Results"}-Poster-${poll.id}.png`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  };
+
+  const handlePosterAction = (kind: "original" | "updated") => {
+    if (prepared[kind]) savePoster(kind);
+    else void preparePoster(kind);
   };
 
   const base: React.CSSProperties = {
@@ -123,13 +149,13 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
           <button type="button" onClick={onClose} aria-label="Close poster comparison" className="p-2 rounded-full hover:bg-slate-100 text-slate-500"><X className="w-5 h-5" /></button>
         </div>
         {error && <div role="alert" className="mx-5 mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 flex gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{error}</div>}
-        <div className="overflow-x-auto"><div className="grid grid-cols-2 min-w-[1180px] gap-5 p-5">
+        <div className="overflow-x-auto"><div className="grid grid-cols-1 xl:grid-cols-2 gap-5 p-5">
           <section className="min-w-0 rounded-xl border border-slate-200 overflow-hidden">
-            <div className="flex items-center justify-between gap-2 p-4 border-b border-slate-100"><div><h3 className="text-sm font-black text-slate-900">Original general poster</h3><p className="text-[11px] text-slate-500">Your original purple GovTrack layout with candidate portraits.</p></div><button type="button" disabled={busy !== null} onClick={() => download("original")} className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-[#6C47FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Download className="w-4 h-4" />{busy === "original" ? "Preparing…" : "Download PNG"}</button></div>
+            <div className="flex items-center justify-between gap-2 p-4 border-b border-slate-100"><div><h3 className="text-sm font-black text-slate-900">Original general poster</h3><p className="text-[11px] text-slate-500">Your original purple GovTrack layout with candidate portraits.</p></div><button type="button" disabled={busy !== null} onClick={() => handlePosterAction("original")} className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-[#6C47FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Download className="w-4 h-4" />{busy === "original" ? "Preparing…" : prepared.original ? "Download PNG" : "Prepare PNG"}</button></div>
             <div className="overflow-x-auto bg-slate-100 p-3"><div style={{ width: "400px", height: "500px", margin: "0 auto", position: "relative" }}><div style={{ transform: "scale(.5)", transformOrigin: "top left" }}><div ref={originalRef} style={{ ...base, background: "radial-gradient(circle at 90% 4%, rgba(108,71,255,.30), transparent 31%), linear-gradient(145deg,#111827 0%,#17152b 58%,#241b43 100%)" }}>{header("#6C47FF", "VOICE & ACCOUNTABILITY")}{pollHeading("#c4b5fd")}{stats("#a5b4fc")}<div style={{ color: "#e2e8f0", fontSize: "11px", fontWeight: 900, letterSpacing: "1.6px", marginBottom: "13px" }}>VOTE BREAKDOWN · RANKED BY VOTES</div><div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>{resultRows("classic")}</div>{footer}</div></div></div></div>
           </section>
           <section className="min-w-0 rounded-xl border border-violet-200 overflow-hidden">
-            <div className="flex items-center justify-between gap-2 p-4 border-b border-slate-100"><div><h3 className="text-sm font-black text-slate-900">New GovTrack results poster</h3><p className="text-[11px] text-slate-500">Updated violet design with clear vote share and rankings.</p></div><button type="button" disabled={busy !== null} onClick={() => download("updated")} className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-[#6C47FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Download className="w-4 h-4" />{busy === "updated" ? "Preparing…" : "Download PNG"}</button></div>
+            <div className="flex items-center justify-between gap-2 p-4 border-b border-slate-100"><div><h3 className="text-sm font-black text-slate-900">New GovTrack results poster</h3><p className="text-[11px] text-slate-500">Updated violet design with clear vote share and rankings.</p></div><button type="button" disabled={busy !== null} onClick={() => handlePosterAction("updated")} className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-[#6C47FF] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Download className="w-4 h-4" />{busy === "updated" ? "Preparing…" : prepared.updated ? "Download PNG" : "Prepare PNG"}</button></div>
             <div className="overflow-x-auto bg-slate-100 p-3"><div style={{ width: "400px", height: "500px", margin: "0 auto", position: "relative" }}><div style={{ transform: "scale(.5)", transformOrigin: "top left" }}><div ref={updatedRef} style={{ ...base, background: "radial-gradient(circle at 90% 4%, rgba(108,71,255,.30), transparent 31%), linear-gradient(145deg,#111827 0%,#17152b 58%,#241b43 100%)" }}>{header("#6C47FF", "VOICE & ACCOUNTABILITY")}{pollHeading("#c4b5fd")}{stats("#a5b4fc")}<div style={{ color: "#e2e8f0", fontSize: "11px", fontWeight: 900, letterSpacing: "1.6px", marginBottom: "13px" }}>VOTE BREAKDOWN · RANKED BY VOTES</div><div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>{resultRows("modern")}</div>{footer}</div></div></div></div>
           </section>
         </div></div>
