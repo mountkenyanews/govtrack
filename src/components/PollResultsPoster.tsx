@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState } from "react";
 import { Poll } from "../types";
-import { X, Download, Camera } from "lucide-react";
+import { X, Download, Camera, Check, AlertTriangle } from "lucide-react";
 import * as htmlToImage from "html-to-image";
 
 interface PollResultsPosterProps {
@@ -12,40 +12,36 @@ export const PollResultsPoster: React.FC<PollResultsPosterProps> = ({ poll, onCl
   const posterRef = useRef<HTMLDivElement>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Use a stable copy of options sorted by vote desc
-  const sortedOptions = [...poll.options].sort((a, b) => b.vote_count - a.vote_count);
-  const maxVotes = sortedOptions.length > 0 ? sortedOptions[0].vote_count : 1;
-  const topVoted = sortedOptions[0];
+  const votesFor = (value: number) => Math.max(0, Number(String(value ?? 0).replace(/,/g, "")) || 0);
+  const totalVotes = Math.max(0, votesFor(poll.total_votes));
+  const rankedOptions = [...poll.options].sort((a, b) =>
+    votesFor(b.vote_count) - votesFor(a.vote_count) || a.order - b.order
+  );
+  const percentage = (value: number) => totalVotes > 0 ? (votesFor(value) / totalVotes) * 100 : 0;
+  const isClosed = poll.status === "closed" || Boolean(poll.closes_at && new Date(poll.closes_at).getTime() < Date.now());
+  const createdDate = poll.created_at && !Number.isNaN(new Date(poll.created_at).getTime())
+    ? new Date(poll.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    : "Date unavailable";
 
   const handleGenerate = async () => {
-    if (!posterRef.current) return;
+    if (!posterRef.current || isGenerating) return;
+    setErrorMessage("");
+    setIsGenerating(true);
     try {
-      setIsGenerating(true);
-      // Wait for every poster photo to finish loading and decoding before capture.
-      const images = Array.from(posterRef.current.querySelectorAll("img"));
-      await Promise.all(images.map(async (img) => {
-        if (!img.complete) {
-          await new Promise<void>((resolve) => {
-            img.addEventListener("load", () => resolve(), { once: true });
-            img.addEventListener("error", () => resolve(), { once: true });
-          });
-        }
-        if (img.complete && img.naturalWidth > 0 && typeof img.decode === "function") {
-          try { await img.decode(); } catch { /* keep the loaded image if decode is unsupported */ }
-        }
-      }));
-
+      // This export uses no remote photos or external assets, avoiding mobile CORS/canvas taint errors.
+      await document.fonts?.ready;
       const dataUrl = await htmlToImage.toPng(posterRef.current, {
-        quality: 1,
-        pixelRatio: 2,
-        cacheBust: true,
-        imagePlaceholder: "",
+        pixelRatio: 1.5,
+        cacheBust: false,
+        skipFonts: true,
+        backgroundColor: "#111827"
       });
       setDownloadUrl(dataUrl);
     } catch (error) {
-      console.error("Failed to generate poster", error);
-      alert("Failed to generate poster. Please try again.");
+      console.error("GovTrack results poster export failed:", error);
+      setErrorMessage("The browser could not render the poster. Please close other tabs and try again. If it continues, send us the browser console error.");
     } finally {
       setIsGenerating(false);
     }
@@ -54,221 +50,107 @@ export const PollResultsPoster: React.FC<PollResultsPosterProps> = ({ poll, onCl
   const handleDownload = () => {
     if (!downloadUrl) return;
     const link = document.createElement("a");
-    link.download = `Poll-Result-${poll.id}.png`;
+    link.download = "GovTrack-Poll-Results-" + poll.id + ".png";
     link.href = downloadUrl;
     link.click();
   };
 
+  const posterStyle: React.CSSProperties = {
+    width: "800px",
+    minHeight: "1000px",
+    boxSizing: "border-box",
+    padding: "48px 54px 34px",
+    color: "#ffffff",
+    fontFamily: "Arial, sans-serif",
+    background: "linear-gradient(145deg, #111827 0%, #17152b 58%, #241b43 100%)",
+    display: "flex",
+    flexDirection: "column"
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
-      <div className="bg-slate-50 w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-white">
-          <h2 className="text-lg font-black font-mono text-slate-800 flex items-center gap-2">
-            <Camera className="w-5 h-5 text-brand-blue" /> Snapshot & Poster Engine
-          </h2>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full transition">
-            <X className="w-5 h-5 text-slate-600" />
-          </button>
-        </div>
-
-        <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-          
-          {/* Controls Panel */}
-          <div className="w-full md:w-64 bg-white border-r border-slate-200 p-6 flex flex-col gap-6 overflow-y-auto">
-            <div>
-              <h3 className="font-bold text-slate-800 text-sm mb-2 uppercase font-mono tracking-wider">Export Settings</h3>
-              <p className="text-xs text-slate-500 mb-4">
-                Take a graphical snapshot of the current election/poll standings to share across external venues.
-              </p>
-              {!downloadUrl ? (
-                <button
-                  onClick={handleGenerate}
-                  disabled={isGenerating}
-                  className="w-full bg-brand-blue hover:bg-blue-700 text-white font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2"
-                >
-                  {isGenerating ? "Rendering..." : "Generate Poster Snapshot"}
-                </button>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-xs text-green-600 font-bold bg-green-50 p-2 rounded">
-                    ✓ Render Sequence Complete
-                  </p>
-                  <button
-                    onClick={handleDownload}
-                    className="w-full bg-[#E54A4F] hover:bg-red-700 text-white font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow-lg"
-                  >
-                    <Download className="w-4 h-4" /> Save Local image
-                  </button>
-                  <button
-                    onClick={() => setDownloadUrl(null)}
-                    className="w-full border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold py-2 rounded-lg text-xs transition"
-                  >
-                    Reset & Edit
-                  </button>
-                </div>
-              )}
-            </div>
-            
-            <div className="mt-auto">
-               <p className="text-[10px] text-slate-400 font-mono">Snapshot engine relies on local client DOM capture capabilities.</p>
-            </div>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+      <div className="bg-white w-full max-w-6xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#6C47FF]/10 text-[#6C47FF] flex items-center justify-center"><Camera className="w-4 h-4" /></div>
+            <div><h2 className="text-sm font-black text-slate-900">GovTrack poll results poster</h2><p className="text-[11px] text-slate-500">A separate share card for the current poll standings.</p></div>
           </div>
-
-          {/* Canvas Preview Area */}
-          <div className="flex-1 overflow-auto bg-[#e2e8f0] p-4 md:p-8 flex items-start justify-center">
-            
-            {downloadUrl ? (
-              <img src={downloadUrl} alt="Generated Poster" className="max-w-full shadow-xl rounded h-auto object-contain border border-slate-300" />
+          <button type="button" onClick={onClose} aria-label="Close results poster" className="p-2 rounded-full hover:bg-slate-100 text-slate-500"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="flex flex-col lg:flex-row min-h-0 flex-1">
+          <aside className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-100 p-5 flex flex-col gap-4">
+            <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-slate-400 mb-2">Export results</p><p className="text-xs leading-relaxed text-slate-600">Create a high-resolution PNG with the latest vote totals, percentages and ranking for every option.</p></div>
+            {!downloadUrl ? (
+              <button type="button" onClick={handleGenerate} disabled={isGenerating || totalVotes <= 0} className="w-full rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] disabled:opacity-50 text-white text-xs font-bold py-3 px-4 flex items-center justify-center gap-2">
+                <Camera className="w-4 h-4" />{isGenerating ? "Preparing poster…" : "Generate results poster"}
+              </button>
             ) : (
-              <div className="w-[800px] flex-shrink-0">
-                <div 
-                  className="w-full bg-[#27272a] overflow-hidden relative flex flex-col font-sans shadow-2xl"
-                  ref={posterRef}
-                  style={{ minHeight: "800px" }}
-                >
-                  {/* Poster Background Pattern/Dim */}
-                  <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: "repeating-linear-gradient(45deg, #18181b 25%, transparent 25%, transparent 75%, #18181b 75%, #18181b), repeating-linear-gradient(45deg, #18181b 25%, #27272a 25%, #27272a 75%, #18181b 75%, #18181b)", backgroundPosition: "0 0, 10px 10px", backgroundSize: "20px 20px" }}></div>
-                  
-                  {/* Header */}
-                  <div className="w-full pt-10 pb-4 flex flex-col items-center relative z-10">
-                    <div className="flex items-center gap-2 text-white bg-emerald-600/20 px-6 py-2 rounded-lg border border-emerald-500/30 mb-6 shadow-sm">
-                      <div className="w-8 h-8 bg-white text-emerald-700 rounded flex items-center justify-center font-black text-xs leading-none">
-                        GOV<br/>TRK
-                      </div>
-                      <span className="font-extrabold text-xl tracking-widest">GOVTRACK CENTRAL</span>
+              <div className="space-y-2">
+                <p className="flex items-center gap-2 text-xs font-bold text-emerald-700"><Check className="w-4 h-4" /> Poster is ready</p>
+                <button type="button" onClick={handleDownload} className="w-full rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] text-white text-xs font-bold py-3 px-4 flex items-center justify-center gap-2"><Download className="w-4 h-4" /> Download PNG</button>
+                <button type="button" onClick={() => setDownloadUrl(null)} className="w-full rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold py-2.5">Regenerate</button>
+              </div>
+            )}
+            {errorMessage && <p role="alert" className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 flex gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{errorMessage}</p>}
+            {totalVotes <= 0 && <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg p-3">A results poster will be available once this poll has received votes.</p>}
+            <div className="mt-auto pt-4 border-t border-slate-100 text-[10px] leading-relaxed text-slate-400">Results reflect the poll totals available when you generate the image.</div>
+          </aside>
+          <div className="flex-1 min-h-0 overflow-auto bg-[#f3f2f8] p-4 sm:p-7 flex justify-center items-start">
+            {downloadUrl ? <img src={downloadUrl} alt="Generated GovTrack poll results poster" className="w-full max-w-[560px] h-auto rounded-lg shadow-xl" /> : (
+              <div className="overflow-hidden rounded-lg shadow-xl">
+                <div ref={posterRef} style={posterStyle}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: "26px", borderBottom: "1px solid rgba(255,255,255,.15)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <div style={{ width: "42px", height: "42px", borderRadius: "13px", background: "#6C47FF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "19px", fontWeight: 900 }}>G.</div>
+                      <div><div style={{ fontSize: "20px", fontWeight: 900, letterSpacing: "1.5px" }}>GOVTRACK</div><div style={{ fontSize: "9px", color: "#c4b5fd", fontWeight: 700, letterSpacing: "2.2px", marginTop: "5px" }}>VOICE & ACCOUNTABILITY</div></div>
                     </div>
-
-                    <h1 className="text-4xl font-black text-white uppercase tracking-wider text-center px-4 max-w-3xl" style={{ textShadow: "0 4px 6px rgba(0,0,0,0.5)" }}>
-                      {poll.title}
-                    </h1>
-                    <div className="bg-white text-slate-900 font-extrabold px-8 py-2 mt-4 rounded-full text-lg uppercase shadow-lg tracking-wide">
-                      ELECTION RESULTS
+                    <div style={{ padding: "8px 12px", borderRadius: "999px", border: "1px solid rgba(196,181,253,.4)", color: "#ddd6fe", fontSize: "10px", fontWeight: 800, letterSpacing: "1.4px" }}>POLL RESULTS</div>
+                  </div>
+                  <div style={{ paddingTop: "38px", paddingBottom: "28px" }}>
+                    <div style={{ color: "#c4b5fd", fontSize: "11px", fontWeight: 800, letterSpacing: "2px", textTransform: "uppercase", marginBottom: "15px" }}>{(poll.category || "CIVIC POLL").toUpperCase()}{poll.country ? " · " + poll.country.toUpperCase() : ""}</div>
+                    <div style={{ fontSize: "34px", lineHeight: 1.17, fontWeight: 900, letterSpacing: "-1.1px", overflowWrap: "anywhere" }}>{poll.title}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "18px", color: "#cbd5e1", fontSize: "11px" }}>
+                      <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: isClosed ? "#94a3b8" : "#34d399" }} />
+                      <span style={{ fontWeight: 800, letterSpacing: "1px" }}>{isClosed ? "POLL CLOSED" : "LIVE POLL"}</span><span style={{ color: "#64748b" }}>•</span><span>Started {createdDate}</span>
                     </div>
                   </div>
-
-                  {/* Main Content Area */}
-                  <div className="flex-1 w-full px-10 pb-16 flex flex-col items-center z-10 relative">
-                    
-                    {/* Top Candidate */}
-                    {topVoted && poll.total_votes > 0 && (
-                      <div className="w-full max-w-2xl mx-auto mt-6 mb-8 relative flex justify-center">
-                        <div className="flex items-end w-full justify-center">
-                          <div className="w-36 h-36 shrink-0 relative z-20">
-                            <div className="absolute -top-3 -left-3 bg-white text-slate-900 w-10 h-10 flex items-center justify-center rounded-full font-black text-xl shadow-xl z-30">
-                              #1
+                  <div style={{ display: "flex", gap: "14px", marginBottom: "27px" }}>
+                    <div style={{ flex: 1, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.10)", borderRadius: "15px", padding: "17px 19px" }}>
+                      <div style={{ color: "#a5b4fc", fontSize: "9px", fontWeight: 800, letterSpacing: "1.7px" }}>TOTAL PARTICIPATION</div><div style={{ fontSize: "30px", fontWeight: 900, marginTop: "8px" }}>{totalVotes.toLocaleString()}</div><div style={{ color: "#94a3b8", fontSize: "10px", marginTop: "5px" }}>votes recorded</div>
+                    </div>
+                    <div style={{ width: "190px", background: "rgba(108,71,255,.18)", border: "1px solid rgba(167,139,250,.28)", borderRadius: "15px", padding: "17px 19px" }}>
+                      <div style={{ color: "#c4b5fd", fontSize: "9px", fontWeight: 800, letterSpacing: "1.7px" }}>OPTIONS</div><div style={{ fontSize: "30px", fontWeight: 900, marginTop: "8px" }}>{rankedOptions.length}</div><div style={{ color: "#c4b5fd", fontSize: "10px", marginTop: "5px" }}>on the ballot</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "13px" }}><div style={{ fontSize: "11px", fontWeight: 900, letterSpacing: "1.7px", color: "#e2e8f0" }}>VOTE BREAKDOWN</div><div style={{ fontSize: "9px", color: "#94a3b8", letterSpacing: "1px" }}>RANKED BY VOTES</div></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    {rankedOptions.map((option, index) => {
+                      const percent = percentage(option.vote_count);
+                      const accent = option.party_color || (index === 0 ? "#8b75ff" : "#64748b");
+                      return (
+                        <div key={option.id} style={{ display: "flex", alignItems: "center", gap: "14px", padding: "13px 15px", borderRadius: "13px", background: index === 0 ? "rgba(108,71,255,.20)" : "rgba(255,255,255,.055)", border: index === 0 ? "1px solid rgba(167,139,250,.55)" : "1px solid rgba(255,255,255,.09)" }}>
+                          <div style={{ width: "28px", height: "28px", borderRadius: "9px", flexShrink: 0, background: index === 0 ? "#6C47FF" : "rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "11px", fontWeight: 900 }}>#{index + 1}</div>
+                          <div style={{ width: "46px", height: "46px", borderRadius: "12px", flexShrink: 0, background: "#312e45", display: "flex", alignItems: "center", justifyContent: "center", color: "#ddd6fe", fontSize: "14px", fontWeight: 900 }}>{option.label.slice(0, 2).toUpperCase()}</div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px" }}>
+                              <div style={{ minWidth: 0 }}><div style={{ color: "#fff", fontSize: "14px", fontWeight: 850, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{option.label.split(",")[0]}</div><div style={{ color: "#a5b4fc", fontSize: "9px", fontWeight: 700, marginTop: "3px" }}>{option.party || (option.label.includes(",") ? option.label.split(",").slice(1).join(",").trim() : (index === 0 ? "LEADING OPTION" : "OPTION"))}</div></div>
+                              <div style={{ textAlign: "right", flexShrink: 0 }}><div style={{ color: "#fff", fontSize: "17px", fontWeight: 900 }}>{percent.toFixed(1)}%</div><div style={{ color: "#94a3b8", fontSize: "9px" }}>{votesFor(option.vote_count).toLocaleString()} votes</div></div>
                             </div>
-                            {topVoted.photo_url ? (
-                               // eslint-disable-next-line @next/next/no-img-element
-                               <img src={getProxiedImageUrl(topVoted.photo_url)} alt={topVoted.label} className="w-full h-full object-cover border-b-[8px]" style={{ borderBottomColor: topVoted.party_color || "#10b981" }} crossOrigin="anonymous"
-                                 onError={(event) => {
-                                   event.currentTarget.onerror = null;
-                                   event.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(topVoted.label)}&background=0a1628&color=ffffff&size=256&bold=true`;
-                                 }} />
-                            ) : (
-                               <div className="w-full h-full bg-slate-300 flex items-center justify-center text-slate-500 font-black text-4xl uppercase border-b-[8px]" style={{ borderBottomColor: topVoted.party_color || "#10b981" }}>
-                                 {topVoted.label.substring(0, 2)}
-                               </div>
-                            )}
-                          </div>
-                          
-                          <div className="flex-1 flex flex-col pb-2 -ml-4 z-10 w-full min-w-0 max-w-sm">
-                            <div className="flex items-center gap-3 mb-2 pl-6">
-                              <span className="text-4xl font-black text-white" style={{ textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
-                                {poll.total_votes > 0 ? (topVoted.vote_count / poll.total_votes * 100).toFixed(2) : "0.00"}%
-                              </span>
-                              <span className="text-white px-2 py-1 rounded text-xs font-bold uppercase tracking-wider shadow-sm" style={{ backgroundColor: topVoted.party_color || "#10b981", opacity: 0.9 }}>
-                                {topVoted.vote_count.toLocaleString()} VOTES
-                              </span>
-                            </div>
-                            <div className="bg-white px-5 py-3 pl-8 rounded-r-xl border-l-[8px] shadow-xl w-full" style={{ borderLeftColor: topVoted.party_color || "#10b981" }}>
-                              <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tighter truncate leading-none mb-1">
-                                {topVoted.label.split(',')[0]}
-                              </h2>
-                              <div className="text-white text-[10px] font-bold uppercase py-0.5 px-2 inline-block tracking-widest mt-1 max-w-full truncate rounded-sm" style={{ backgroundColor: topVoted.party_color || "#10b981" }}>
-                                {topVoted.label.includes(',') ? topVoted.label.split(',').slice(1).join(',').trim() : topVoted.party || "LEADER"}
-                              </div>
-                            </div>
+                            <div style={{ height: "5px", borderRadius: "99px", background: "rgba(255,255,255,.12)", marginTop: "9px", overflow: "hidden" }}><div style={{ height: "100%", width: Math.min(100, percent) + "%", borderRadius: "99px", background: accent }} /></div>
                           </div>
                         </div>
-                      </div>
-                    )}
-
-                    {/* Grid of other Candidates */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-6 w-full max-w-4xl mx-auto">
-                      {sortedOptions.slice(poll.total_votes > 0 ? 1 : 0).map((opt, idx) => {
-                        const rank = (poll.total_votes > 0 ? 2 : 1) + idx;
-                        const perc = poll.total_votes > 0 ? (opt.vote_count / poll.total_votes * 100).toFixed(2) : "0.00";
-                        return (
-                          <div key={opt.id} className="relative flex items-end w-full justify-center">
-                            <div className="w-24 h-24 shrink-0 relative z-20">
-                              <div className="absolute -top-2 -left-2 bg-white text-slate-900 w-7 h-7 flex items-center justify-center rounded-full font-black text-sm shadow-md z-30">
-                                #{rank}
-                              </div>
-                              {opt.photo_url ? (
-                                 // eslint-disable-next-line @next/next/no-img-element
-                                 <img src={getProxiedImageUrl(opt.photo_url)} alt={opt.label} className="w-full h-full object-cover border-b-[4px]" style={{ borderBottomColor: opt.party_color || "#059669" }} crossOrigin="anonymous"
-                                   onError={(event) => {
-                                     event.currentTarget.onerror = null;
-                                     event.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(opt.label)}&background=0a1628&color=ffffff&size=256&bold=true`;
-                                   }} />
-                              ) : (
-                                 <div className="w-full h-full bg-slate-300 flex items-center justify-center text-slate-500 font-black text-2xl uppercase border-b-[4px]" style={{ borderBottomColor: opt.party_color || "#059669" }}>
-                                   {opt.label.substring(0, 2)}
-                                 </div>
-                              )}
-                            </div>
-
-                            <div className="flex-1 flex flex-col pb-1.5 -ml-2 z-10 w-full min-w-0 max-w-[250px]">
-                              <div className="flex items-center gap-2 mb-1 pl-4">
-                                <span className="text-xl font-black text-white" style={{ textShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
-                                  {perc}%
-                                </span>
-                                <span className="text-white px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider shadow-sm" style={{ backgroundColor: opt.party_color || "#059669", opacity: 0.85 }}>
-                                  {opt.vote_count.toLocaleString()} VOTES
-                                </span>
-                              </div>
-                              <div className="bg-white px-3 py-1.5 pl-4 rounded-r flex flex-col justify-center border-l-[4px] shadow-lg min-h-[48px]" style={{ borderLeftColor: opt.party_color || "#059669" }}>
-                                <h3 className="text-lg font-black text-slate-900 uppercase tracking-tighter truncate leading-none mb-1">
-                                  {opt.label.split(',')[0]}
-                               </h3>
-                                <div className="text-white text-[10px] font-bold uppercase py-0.5 px-2 inline-block tracking-wider max-w-max truncate rounded-sm" style={{ backgroundColor: opt.party_color || "#059669" }}>
-                                  {opt.label.includes(',') ? opt.label.split(',').slice(1).join(',').trim() : opt.party || "CANDIDATE"}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                      );
+                    })}
+                  </div>
+                  <div style={{ marginTop: "auto", paddingTop: "28px" }}>
+                    <div style={{ borderTop: "1px solid rgba(255,255,255,.16)", paddingTop: "18px", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "18px" }}>
+                      <div><div style={{ color: "#c4b5fd", fontSize: "10px", fontWeight: 900, letterSpacing: "1.6px" }}>YOUR VOICE. PUBLIC ACCOUNTABILITY.</div><div style={{ color: "#94a3b8", fontSize: "10px", marginTop: "6px" }}>Explore polls and civic insights at govtrack.co.ke</div></div>
+                      <div style={{ color: "#94a3b8", fontSize: "9px", textAlign: "right", lineHeight: 1.5 }}>RESULTS AT TIME OF EXPORT<br />{new Date().toLocaleString()}</div>
                     </div>
                   </div>
-
-                  {/* Footer */}
-                  <div className="w-full mt-auto bg-white flex justify-between items-center px-10 py-6 z-10 border-t-4" style={{ borderTopColor: topVoted?.party_color || "#10b981" }}>
-                    <div className="flex flex-col">
-                      <div className="text-xl font-black text-slate-400 uppercase tracking-widest leading-none">
-                        OUT OF
-                      </div>
-                      <div className="text-4xl font-black leading-none -ml-0.5 mt-1 flex items-center gap-3" style={{ color: topVoted?.party_color || "#10b981" }}>
-                        {poll.total_votes.toLocaleString()}
-                        <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight flex flex-col">
-                          <span>VOTES FROM GOVTRACK</span>
-                          <span>CENTRAL DASHBOARD</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end">
-                       <span className="font-mono text-slate-400 text-[10px] font-bold uppercase tracking-widest bg-slate-100 px-2 py-1 rounded">
-                         Official Final Result
-                       </span>
-                    </div>
-                  </div>
-
                 </div>
               </div>
             )}
-            
           </div>
         </div>
       </div>
