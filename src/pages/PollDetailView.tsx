@@ -5,7 +5,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Poll, PollOption, PollVoteTimelineEntry, Comment, User } from "../types";
-import { PosterGenerator } from "../components/PosterGenerator";
 import { PosterComparison } from "../components/PosterComparison";
 import { api, getGuestVoterId, getSavedUser } from "../utils/api";
 import { 
