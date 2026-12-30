@@ -46,17 +46,65 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
         }
       }));
       await document.fonts?.ready;
-      // Match the proven export path in PosterGenerator: a PNG data URL, not a
-      // Blob URL clicked after asynchronous work (which mobile browsers may block).
-      const dataUrl = await htmlToImage.toPng(target, {
+      // Candidate photos can render in the preview but still fail html-to-image's
+      // canvas/foreignObject capture (usually because the remote host omits CORS
+      // headers). Try the full design first, then retry a clone with initials.
+      const capture = (node: HTMLElement) => htmlToImage.toPng(node, {
         quality: 1,
         pixelRatio: 1.5,
-        cacheBust: true,
+        cacheBust: false,
         skipFonts: true,
         imagePlaceholder: "",
         backgroundColor: kind === "original" ? "#0A1628" : "#111827",
       });
+
+      let dataUrl: string;
+      let usedInitialsFallback = false;
+      try {
+        dataUrl = await capture(target);
+      } catch (photoCaptureError) {
+        if (kind !== "original" || !target.querySelector("img")) throw photoCaptureError;
+
+        const clone = target.cloneNode(true) as HTMLDivElement;
+        clone.style.position = "fixed";
+        clone.style.left = "-10000px";
+        clone.style.top = "0";
+        clone.style.transform = "none";
+        clone.style.width = "800px";
+        clone.style.zIndex = "-1";
+
+        clone.querySelectorAll("img").forEach((img) => {
+          const label = (img.alt || "Candidate").trim();
+          const initials = label.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
+          const fallback = document.createElement("div");
+          fallback.textContent = initials;
+          Object.assign(fallback.style, {
+            width: img.style.width || "100%",
+            height: img.style.height || "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#26364a",
+            color: "#f8d99c",
+            fontSize: "14px",
+            fontWeight: "900",
+          });
+          img.replaceWith(fallback);
+        });
+
+        document.body.appendChild(clone);
+        try {
+          dataUrl = await capture(clone);
+          usedInitialsFallback = true;
+        } finally {
+          clone.remove();
+        }
+      }
+
       setPrepared((current) => ({ ...current, [kind]: dataUrl }));
+      if (usedInitialsFallback) {
+        setError("The poster was prepared with candidate initials because one or more portrait images could not be embedded in the PNG.");
+      }
     } catch (err) {
       console.error("GovTrack poster export failed", kind, err);
       setError(`Could not prepare the ${kind === "original" ? "general" : "results"} poster. Please try again. If candidate photos fail to load, the poster will still use their initials.`);
@@ -96,7 +144,7 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
       <div key={option.id} style={{ display: "flex", alignItems: "center", gap: "14px", padding: "13px 15px", borderRadius: "13px", background: index === 0 ? (style === "classic" ? "rgba(108,71,255,.20)" : "rgba(108,71,255,.20)") : "rgba(255,255,255,.055)", border: index === 0 ? `1px solid ${style === "classic" ? "rgba(167,139,250,.55)" : "rgba(167,139,250,.55)"}` : "1px solid rgba(255,255,255,.09)" }}>
         <div style={{ width: "28px", height: "28px", borderRadius: "8px", flexShrink: 0, background: index === 0 ? accent : "rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "11px", fontWeight: 900 }}>#{index + 1}</div>
         {style === "classic" && <div style={{ width: "48px", height: "48px", borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: "#26364a", display: "flex", alignItems: "center", justifyContent: "center", color: "#f8d99c", fontSize: "14px", fontWeight: 900 }}>
-          {option.photo_url ? <img src={getProxiedImageUrl(option.photo_url)} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : option.label.slice(0, 2).toUpperCase()}
+          {option.photo_url ? <img src={getProxiedImageUrl(option.photo_url)} alt={option.label} crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : option.label.slice(0, 2).toUpperCase()}
         </div>}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px" }}>
