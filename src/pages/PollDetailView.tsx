@@ -30,7 +30,8 @@ import {
   Activity,
   AlertTriangle,
   RotateCw,
-  Share2
+  Share2,
+  Camera
 } from "lucide-react";
 
 interface PollDetailViewProps {
