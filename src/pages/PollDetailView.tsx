@@ -5,8 +5,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Poll, PollOption, PollVoteTimelineEntry, Comment, User } from "../types";
-import { PosterGenerator } from "../components/PosterGenerator";
-import { PollResultsPoster } from "../components/PollResultsPoster";
+import { PosterComparison } from "../components/PosterComparison";
 import { api, getGuestVoterId, getSavedUser } from "../utils/api";
 import { 
   CategoryBadge, 
@@ -137,8 +136,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
   const [replyInput, setReplyInput] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [showPoster, setShowPoster] = useState(false);
-  const [showGeneralPoster, setShowGeneralPoster] = useState(false);
+  const [showPosterComparison, setShowPosterComparison] = useState(false);
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const [voteTimeline, setVoteTimeline] = useState<PollVoteTimelineEntry[]>([]);
@@ -814,8 +812,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
               </div>
 
               <div className="flex flex-wrap justify-end gap-2 -mt-2">
-                <button type="button" onClick={() => setShowGeneralPoster(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#0A1628] hover:bg-slate-800 text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Eye className="w-4 h-4" /> View general poster</button>
-                <button type="button" onClick={() => setShowPoster(true)} disabled={poll.total_votes <= 0} className="inline-flex items-center gap-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Eye className="w-4 h-4" /> View results poster</button>
+                <button type="button" onClick={() => setShowPosterComparison(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Eye className="w-4 h-4" /> Compare poster designs</button>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1080,8 +1077,7 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         </div>
       )}
 
-      {showGeneralPoster && <PosterGenerator poll={poll} onClose={() => setShowGeneralPoster(false)} />}
-      {showPoster && <PollResultsPoster poll={poll} onClose={() => setShowPoster(false)} />}
+      {showPosterComparison && <PosterComparison poll={poll} onClose={() => setShowPosterComparison(false)} />}
     </div>
   );
 };
