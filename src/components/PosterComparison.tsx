@@ -75,7 +75,7 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
 
         clone.querySelectorAll("img").forEach((img) => {
           const label = (img.alt || "Candidate").trim();
-          const initials = label.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
+          const initials = label.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "C";
           const fallback = document.createElement("div");
           fallback.textContent = initials;
           Object.assign(fallback.style, {
