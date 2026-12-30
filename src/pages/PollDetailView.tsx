@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Poll, PollOption, PollVoteTimelineEntry, Comment, User } from "../types";
 import { PosterGenerator } from "../components/PosterGenerator";
+import { PollResultsPoster } from "../components/PollResultsPoster";
 import { api, getGuestVoterId, getSavedUser } from "../utils/api";
 import { 
   CategoryBadge, 
@@ -29,7 +30,8 @@ import {
   Activity,
   AlertTriangle,
   RotateCw,
-  Share2
+  Share2,
+  Camera
 } from "lucide-react";
 
 interface PollDetailViewProps {
@@ -135,6 +137,8 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
   const [replyInput, setReplyInput] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [showPoster, setShowPoster] = useState(false);
+  const [showGeneralPoster, setShowGeneralPoster] = useState(false);
   const [showPoster, setShowPoster] = useState(false);
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
@@ -816,6 +820,11 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
                 </button>
               </div>
 
+              <div className="flex flex-wrap justify-end gap-2 -mt-2">
+                <button type="button" onClick={() => setShowGeneralPoster(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#0A1628] hover:bg-slate-800 text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Camera className="w-4 h-4" /> General poster generator</button>
+                <button type="button" onClick={() => setShowPoster(true)} disabled={poll.total_votes <= 0} className="inline-flex items-center gap-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Share2 className="w-4 h-4" /> Poll results poster</button>
+              </div>
+
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Progress lists */}
                 <div className="lg:col-span-7 space-y-3.5">
@@ -1079,6 +1088,8 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
       )}
 
       {showPoster && <PosterGenerator poll={poll} onClose={() => setShowPoster(false)} />}
+      {showGeneralPoster && <PosterGenerator poll={poll} onClose={() => setShowGeneralPoster(false)} />}
+      {showPoster && <PollResultsPoster poll={poll} onClose={() => setShowPoster(false)} />}
     </div>
   );
 };
