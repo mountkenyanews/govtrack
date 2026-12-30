@@ -23,7 +23,10 @@ export const PosterComparison: React.FC<PosterComparisonProps> = ({ poll, onClos
   const percent = (value: number) => total ? (numberValue(value) / total) * 100 : 0;
   const closed = poll.status === "closed" || Boolean(poll.closes_at && new Date(poll.closes_at).getTime() < Date.now());
   const date = poll.created_at && !Number.isNaN(new Date(poll.created_at).getTime())
-    ? new   const preparePoster = async (kind: "original" | "updated") => {
+    ? new Date(poll.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    : "Date unavailable";
+
+  const preparePoster = async (kind: "original" | "updated") => {
     const target = kind === "original" ? originalRef.current : updatedRef.current;
     if (!target || busy) return;
     setError("");
