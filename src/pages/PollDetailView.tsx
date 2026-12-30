@@ -139,7 +139,6 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
   const [successMsg, setSuccessMsg] = useState("");
   const [showPoster, setShowPoster] = useState(false);
   const [showGeneralPoster, setShowGeneralPoster] = useState(false);
-  const [showPoster, setShowPoster] = useState(false);
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const [voteTimeline, setVoteTimeline] = useState<PollVoteTimelineEntry[]>([]);
@@ -814,12 +813,6 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
                 )}
               </div>
 
-              <div className="flex justify-end -mt-2">
-                <button type="button" onClick={() => setShowPoster(true)} disabled={poll.total_votes <= 0} className="inline-flex items-center gap-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors">
-                  <Share2 className="w-4 h-4" /> Create shareable results poster
-                </button>
-              </div>
-
               <div className="flex flex-wrap justify-end gap-2 -mt-2">
                 <button type="button" onClick={() => setShowGeneralPoster(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#0A1628] hover:bg-slate-800 text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Camera className="w-4 h-4" /> General poster generator</button>
                 <button type="button" onClick={() => setShowPoster(true)} disabled={poll.total_votes <= 0} className="inline-flex items-center gap-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835e8] disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-colors"><Share2 className="w-4 h-4" /> Poll results poster</button>
@@ -1087,7 +1080,6 @@ export const PollDetailView: React.FC<PollDetailViewProps> = ({ pollId, onNaviga
         </div>
       )}
 
-      {showPoster && <PosterGenerator poll={poll} onClose={() => setShowPoster(false)} />}
       {showGeneralPoster && <PosterGenerator poll={poll} onClose={() => setShowGeneralPoster(false)} />}
       {showPoster && <PollResultsPoster poll={poll} onClose={() => setShowPoster(false)} />}
     </div>
